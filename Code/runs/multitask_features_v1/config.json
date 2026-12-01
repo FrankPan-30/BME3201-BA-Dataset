@@ -1,0 +1,51 @@
+{
+  "version": "multitask_features_v1",
+  "tasks": [
+    "BA",
+    "HM",
+    "HH"
+  ],
+  "sample_rate": 50,
+  "global_vertical_axis": "Y",
+  "missing": "short bounded gaps only; finite whole trial required",
+  "common9": "upper_arm_xyz,forearm_xyz,elbow_rad,trunk_pitch_deg,trunk_roll_deg",
+  "phase": "published whole trial and unreviewed 95% excursion outward proxy",
+  "model": "Ridge, nested leave-one-participant-out; per-side repetition medians",
+  "alphas": [
+    0.1,
+    1.0,
+    10.0,
+    100.0
+  ],
+  "targets": [
+    "wrist_sparc",
+    "wrist_path_m",
+    "capacity"
+  ],
+  "nmf": true,
+  "postprocessing_script_sha256": "9418f8445432c0eb94962d75d2a9c724e5666496b7de64751e413fca00df840b",
+  "nmf_config": {
+    "channels": 6,
+    "tasks": [
+      "BA",
+      "HM",
+      "HH"
+    ],
+    "ranks": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "seeds": [
+      3201,
+      3202,
+      3203
+    ],
+    "max_iterations": 150,
+    "trial_frames": 100,
+    "reference": "personal_side_all_tasks_P95"
+  }
+}
