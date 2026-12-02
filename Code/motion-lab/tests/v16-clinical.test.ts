@@ -11,6 +11,7 @@ import { freshOutcome, type Trial } from '../src/model.ts';
 import { createMockPose } from '../src/pose/mockPose.ts';
 import { stripTrialVideo, summarizeLocalStorage } from '../src/store.ts';
 import { annotationTagLabels, resolveRecordingSide } from '../src/ui/clinicalMeta.ts';
+import { buildCalendarMonthGrid, shiftMonth, stepRecordedDate } from '../src/ui/calendarUtils.ts';
 
 const sampleSubject = {
   id: 'S-TEST',
@@ -174,4 +175,55 @@ test('stripTrialVideo removes video blob while preserving clinical scores, annot
   const after = summarizeLocalStorage([stripped, trialB]);
   assert.equal(after.videoTrials, 0);
   assert.equal(after.videoBytes, 0);
+});
+
+test('buildTrialCsv merges multiple same-timestamp annotations and preserves boundary annotations', () => {
+  const multiTrial: Trial = {
+    ...trialA,
+    annotations: [
+      { id: 'pre', atMs: -250, tag: 'custom', note: '起始前偏移标记', createdAt: 900 },
+      { id: 'a1', atMs: 1110, tag: 'shrug', note: '第一条耸肩', createdAt: 1000 },
+      { id: 'a2', atMs: 1120, tag: 'trunk_lean', note: '第二条躯干前倾', createdAt: 1001 },
+      { id: 'post', atMs: 2500, tag: 'grip_slip', note: '超界末端标记', createdAt: 1002 },
+    ],
+  };
+  const csv = buildTrialCsv({ trial: multiTrial, record: sampleRecord, signal: null, pose: null, sampleRateHz: 10, lang: 'zh' });
+  const lines = csv.trim().split('\r\n');
+  assert.ok(lines[1].includes('起始前偏移标记'));
+  assert.ok(lines.some((line) => line.includes('第一条耸肩') && line.includes('第二条躯干前倾')));
+  assert.ok(lines[lines.length - 1].includes('超界末端标记'));
+});
+
+test('buildCompareReportHtml includes 4-phase table and Trial A prescription; buildCompareCsv resolves missing recordedSide', () => {
+  const cmpHtml = buildCompareReportHtml({
+    trialA, trialB, subject: sampleSubject, qualityA: sampleQualityA, qualityB: sampleQualityB, lang: 'zh',
+  });
+  assert.ok(cmpHtml.includes('动作四阶段耗时对比'));
+  assert.ok(cmpHtml.includes('试次 A 临床评语与处方'));
+  assert.ok(cmpHtml.includes('加强前伸控制与离心稳定训练'));
+  assert.ok(cmpHtml.includes('break-inside: avoid'));
+
+  const noSideB: Trial = { ...trialB, recordedSide: undefined };
+  const csv = buildCompareCsv({
+    trialA, trialB: noSideB, qualityA: sampleQualityA, qualityB: sampleQualityB, subject: sampleSubject,
+  });
+  assert.ok(csv.includes('recorded_side,right,left,'));
+});
+
+test('calendarUtils builds 42-cell Monday-first grid, shifts across years, and steps recorded dates', () => {
+  const febLeap = buildCalendarMonthGrid(2024, 1); // Feb 2024
+  assert.equal(febLeap.length, 42);
+  const inMonthFeb = febLeap.filter((c) => c.inCurrentMonth);
+  assert.equal(inMonthFeb.length, 29);
+  assert.equal(inMonthFeb[0].dateKey, '2024-02-01');
+  assert.equal(inMonthFeb[28].dateKey, '2024-02-29');
+
+  assert.deepEqual(shiftMonth(2026, 0, -1), { year: 2025, monthIndex: 11 });
+  assert.deepEqual(shiftMonth(2026, 11, 1), { year: 2027, monthIndex: 0 });
+
+  const dates = ['2026-11-14', '2026-11-21', '2026-11-28'];
+  assert.equal(stepRecordedDate(dates, '2026-11-21', -1), '2026-11-14');
+  assert.equal(stepRecordedDate(dates, '2026-11-21', 1), '2026-11-28');
+  assert.equal(stepRecordedDate(dates, '2026-11-14', -1), '2026-11-14');
+  assert.equal(stepRecordedDate(dates, null, 1), '2026-11-28');
 });

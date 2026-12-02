@@ -1,5 +1,5 @@
 import { baObserved, type BaEvent, type BaRecord } from './ba';
-import { baSignal, baSignalMetrics, type BaSignal } from './baSignal';
+import { baSignal, baSignalRms, type BaSignal } from './baSignal';
 import type { Trial } from './model';
 
 export type QualityReport = {
@@ -27,8 +27,7 @@ export type QualityReport = {
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 function rmsMean(signal: BaSignal | null, channel: 'BB' | 'TB' | 'AD' | 'MD', fromMs: number, toMs: number): number | null {
-  const m = baSignalMetrics(signal, channel, fromMs, toMs);
-  return m?.rms ?? null;
+  return baSignalRms(signal, channel, fromMs, toMs);
 }
 
 /**

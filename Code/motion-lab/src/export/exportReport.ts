@@ -75,7 +75,7 @@ function limbText(trial: Trial, subject: ArchiveSubject | undefined, lang: Lang)
 }
 
 const reportCss = `
-  @page { size: A4; margin: 14mm 14mm 16mm; }
+  @page { size: A4; margin: 12mm 12mm 14mm; }
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 0; background: #FFFFFF; color: #16181F;
@@ -89,14 +89,16 @@ const reportCss = `
   }
   .head h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
   .head p { margin: 3px 0 0; color: #525B6C; font-size: 11px; }
-  .head-meta { text-align: right; color: #525B6C; font-size: 10.5px; }
+  .head-meta { text-align: right; color: #525B6C; font-size: 10.5px; white-space: nowrap; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
   .card {
     border: 1px solid #DCE1EA; border-radius: 10px; padding: 10px 12px; background: #FAFBFD;
+    break-inside: avoid; page-break-inside: avoid;
   }
   .card h2 { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: #16181F; border-left: 3px solid #272A34; padding-left: 7px; }
   .meta-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; font-size: 11px; }
+  .meta-list div { min-width: 0; overflow-wrap: anywhere; }
   .meta-list div span { color: #6B7484; }
   .meta-list div b { color: #16181F; font-weight: 600; }
   .score-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -104,26 +106,28 @@ const reportCss = `
   .score-hero small { font-size: 12px; color: #6B7484; }
   .badge {
     display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 600;
-    background: #EAEDF4; color: #272A34;
+    background: #EAEDF4; color: #272A34; white-space: nowrap;
   }
   .badge--good { background: #ECFDF5; color: #047857; }
   .badge--warn { background: #FFFBEB; color: #B45309; }
   .bar-row { display: grid; grid-template-columns: 120px 1fr 44px; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 11px; }
   .bar-track { height: 7px; border-radius: 99px; background: #E5E9F0; overflow: hidden; }
   .bar-fill { height: 100%; border-radius: 99px; background: #272A34; }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  th, td { padding: 5px 8px; border-bottom: 1px solid #E5E9F0; text-align: left; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: auto; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid #E5E9F0; text-align: left; overflow-wrap: anywhere; word-break: break-word; }
   th { color: #525B6C; font-weight: 600; background: #F4F5F8; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .delta-good { color: #047857; font-weight: 600; }
   .delta-warn { color: #B45309; font-weight: 600; }
   .note-box {
     min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid #E2E6EF; background: #FFFFFF;
-    white-space: pre-wrap; color: #1F2430; font-size: 11px;
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; color: #1F2430; font-size: 11px;
   }
   .foot {
     margin-top: 16px; padding-top: 8px; border-top: 1px dashed #CBD5E1;
     display: flex; justify-content: space-between; color: #6B7484; font-size: 10.5px;
+    break-inside: avoid; page-break-inside: avoid;
   }
 `;
 
@@ -268,6 +272,21 @@ export function buildCompareReportHtml(options: {
     [zh ? '任务总耗时' : 'Total Duration', `${qualityA.totalSeconds.toFixed(2)} s`, `${qualityB.totalSeconds.toFixed(2)} s`, delta(qualityA.totalSeconds, qualityB.totalSeconds, false, 2, ' s')],
   ];
 
+  const phaseNames: Record<typeof baPhases[number], string> = zh
+    ? { REST: '1. 静息预备 (REST)', REACH: '2. 前伸触及 (REACH)', LIFT_TRANSFER: '3. 抬举搬运 (LIFT & TRANSFER)', RETURN: '4. 放置返回 (RETURN)' }
+    : { REST: '1. Rest (REST)', REACH: '2. Reach (REACH)', LIFT_TRANSFER: '3. Lift & Transfer', RETURN: '4. Return (RETURN)' };
+  const phaseRows = baPhases.map((code) => {
+    const a = qualityA.phaseSeconds[code];
+    const b = qualityB.phaseSeconds[code];
+    const dHtml = a != null && b != null ? delta(a, b, false, 3, ' s') : '—';
+    return [phaseNames[code], a != null ? `${a.toFixed(3)} s` : '—', b != null ? `${b.toFixed(3)} s` : '—', dHtml] as const;
+  });
+
+  const formatNoteAndRx = (t: Trial) => [
+    t.clinicalNote?.trim() ? `${zh ? '【临床评语】' : '[Clinical Note] '}${t.clinicalNote.trim()}` : '',
+    t.prescription?.trim() ? `${zh ? '【康复处方】' : '[Prescription] '}${t.prescription.trim()}` : '',
+  ].filter(Boolean).join('\n\n') || '—';
+
   return `<!doctype html>
 <html lang="${zh ? 'zh-Hans' : 'en'}">
 <head><meta charset="utf-8" /><title>${escapeHtml(zh ? 'BME3201 双试次临床对比报告' : 'BME3201 Comparison Report')}</title><style>${reportCss}</style></head>
@@ -304,19 +323,27 @@ export function buildCompareReportHtml(options: {
   <section class="card" style="margin-bottom:12px">
     <h2>${escapeHtml(zh ? '核心指标对比与变化量（B 较 A）' : 'KPI Comparison & Delta (B vs A)')}</h2>
     <table>
-      <thead><tr><th>${zh ? '评估指标' : 'Metric'}</th><th class="num">${zh ? '试次 A' : 'Trial A'}</th><th class="num">${zh ? '试次 B' : 'Trial B'}</th><th class="num">${zh ? '变化量 Δ' : 'Delta Δ'}</th></tr></thead>
+      <thead><tr><th>${zh ? '评估指标' : 'Metric'}</th><th class="num">${zh ? '试次 A' : 'Trial A'}</th><th class="num">${zh ? '试次 B' : 'Trial B'}</th><th class="num">${zh ? '变化量 Δ (B - A)' : 'Delta Δ (B - A)'}</th></tr></thead>
       <tbody>${rows.map(([k, a, b, d]) => `<tr><td>${escapeHtml(k)}</td><td class="num">${escapeHtml(a)}</td><td class="num"><b>${escapeHtml(b)}</b></td><td class="num">${d}</td></tr>`).join('')}</tbody>
+    </table>
+  </section>
+
+  <section class="card" style="margin-bottom:12px">
+    <h2>${escapeHtml(zh ? '动作四阶段耗时对比' : '4-Phase Timing Comparison')}</h2>
+    <table>
+      <thead><tr><th>${zh ? '动作阶段' : 'Phase'}</th><th class="num">${zh ? '试次 A' : 'Trial A'}</th><th class="num">${zh ? '试次 B' : 'Trial B'}</th><th class="num">${zh ? '变化量 Δ (B - A)' : 'Delta Δ (B - A)'}</th></tr></thead>
+      <tbody>${phaseRows.map(([k, a, b, d]) => `<tr><td>${escapeHtml(k)}</td><td class="num">${escapeHtml(a)}</td><td class="num"><b>${escapeHtml(b)}</b></td><td class="num">${d}</td></tr>`).join('')}</tbody>
     </table>
   </section>
 
   <section class="grid-2">
     <div class="card">
-      <h2>${escapeHtml(zh ? '试次 A 临床评语' : 'Trial A Note')}</h2>
-      <div class="note-box">${escapeHtml(trialA.clinicalNote?.trim() || '—')}</div>
+      <h2>${escapeHtml(zh ? '试次 A 临床评语与处方' : 'Trial A Note & Prescription')}</h2>
+      <div class="note-box">${escapeHtml(formatNoteAndRx(trialA))}</div>
     </div>
     <div class="card">
       <h2>${escapeHtml(zh ? '试次 B 临床评语与处方' : 'Trial B Note & Prescription')}</h2>
-      <div class="note-box">${escapeHtml([trialB.clinicalNote?.trim(), trialB.prescription?.trim()].filter(Boolean).join('\n\n') || '—')}</div>
+      <div class="note-box">${escapeHtml(formatNoteAndRx(trialB))}</div>
     </div>
   </section>
 
@@ -327,11 +354,18 @@ export function buildCompareReportHtml(options: {
 </div></body></html>`;
 }
 
-export async function exportClinicalPdf(html: string, defaultFilename: string): Promise<'saved' | 'printed' | 'canceled'> {
+export type PdfExportResult = {
+  status: 'saved' | 'printed' | 'canceled' | 'error';
+  filePath?: string;
+  error?: string;
+};
+
+export async function exportClinicalPdf(html: string, defaultFilename: string): Promise<PdfExportResult> {
   if (typeof window !== 'undefined' && window.motionLabDesktop?.exportPdf) {
     const res = await window.motionLabDesktop.exportPdf(html, defaultFilename);
-    if (res.canceled) return 'canceled';
-    if (res.ok) return 'saved';
+    if (res.canceled) return { status: 'canceled' };
+    if (res.ok) return { status: 'saved', filePath: res.filePath };
+    return { status: 'error', error: res.error || 'Desktop PDF export failed' };
   }
   if (typeof document !== 'undefined') {
     const iframe = document.createElement('iframe');
@@ -343,19 +377,27 @@ export async function exportClinicalPdf(html: string, defaultFilename: string): 
     iframe.style.border = '0';
     document.body.appendChild(iframe);
     const doc = iframe.contentDocument ?? iframe.contentWindow?.document;
-    if (doc) {
+    const win = iframe.contentWindow;
+    if (doc && win) {
       doc.open();
       doc.write(html);
       doc.close();
       await new Promise<void>((resolve) => setTimeout(resolve, 180));
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-      window.setTimeout(() => iframe.remove(), 1500);
-      return 'printed';
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        iframe.remove();
+      };
+      win.addEventListener('afterprint', cleanup, { once: true });
+      window.setTimeout(cleanup, 60_000);
+      win.focus();
+      win.print();
+      return { status: 'printed' };
     }
     iframe.remove();
   }
-  return 'canceled';
+  return { status: 'canceled' };
 }
 
 export function buildTrialCsv(options: {
@@ -377,7 +419,9 @@ export function buildTrialCsv(options: {
   const startMs = record.originMs;
   const endMs = Math.max(startMs + 100, record.originMs + Math.round(trial.elapsed * 1000));
   const stepMs = Math.max(1, Math.round(1000 / sampleRateHz));
-  const annotations = [...(trial.annotations ?? [])].sort((a, b) => a.atMs - b.atMs);
+  const annotations = [...(trial.annotations ?? [])]
+    .map((a) => ({ ...a, clampedMs: Math.max(startMs, Math.min(endMs, a.atMs)) }))
+    .sort((a, b) => a.clampedMs - b.clampedMs);
   const usedAnn = new Set<string>();
   const tagMap = annotationTagLabels[lang];
 
@@ -403,12 +447,14 @@ export function buildTrialCsv(options: {
       trunk = ang.trunkTilt !== null ? ang.trunkTilt.toFixed(2) : '';
     }
 
-    const ann = annotations.find((a) => !usedAnn.has(a.id) && Math.abs(a.atMs - t) <= stepMs / 2);
-    let annText = '';
-    if (ann) {
-      usedAnn.add(ann.id);
-      annText = `[${tagMap[ann.tag]}] ${ann.note}`.trim();
-    }
+    const isLastRow = t + stepMs > endMs;
+    const matched = annotations.filter((a) =>
+      !usedAnn.has(a.id) && (isLastRow ? a.clampedMs <= endMs : a.clampedMs <= t + stepMs / 2),
+    );
+    const annText = matched.map((a) => {
+      usedAnn.add(a.id);
+      return `[${tagMap[a.tag]}] ${a.note}`.trim();
+    }).join(' | ');
 
     lines.push([t, phase, ...emgs, abd, flex, elbow, trunk, csvCell(annText)].join(','));
   }
@@ -420,12 +466,15 @@ export function buildCompareCsv(options: {
   trialB: Trial;
   qualityA: QualityReport;
   qualityB: QualityReport;
+  subject?: ArchiveSubject;
 }): string {
-  const { trialA, trialB, qualityA, qualityB } = options;
+  const { trialA, trialB, qualityA, qualityB, subject } = options;
+  const sideA = trialA.recordedSide ?? resolveRecordingSide(subject, trialA.limbRole ?? 'paretic');
+  const sideB = trialB.recordedSide ?? resolveRecordingSide(subject, trialB.limbRole ?? 'paretic');
   const rows: [string, string | number, string | number, string | number][] = [
     ['trial_id', trialA.id, trialB.id, ''],
     ['limb_role', trialA.limbRole ?? 'paretic', trialB.limbRole ?? 'paretic', ''],
-    ['recorded_side', trialA.recordedSide ?? 'right', trialB.recordedSide ?? 'right', ''],
+    ['recorded_side', sideA, sideB, ''],
     ['total_score', qualityA.total, qualityB.total, qualityB.total - qualityA.total],
     ['muscle_score', qualityA.muscleScore, qualityB.muscleScore, qualityB.muscleScore - qualityA.muscleScore],
     ['timing_score', qualityA.timingScore, qualityB.timingScore, qualityB.timingScore - qualityA.timingScore],

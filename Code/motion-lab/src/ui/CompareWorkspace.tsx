@@ -17,31 +17,38 @@ import { ExportMenu } from './ExportMenu';
 type OverlayChannel = 'BB' | 'TB' | 'AD' | 'MD';
 const overlayChannels: readonly OverlayChannel[] = ['BB', 'TB', 'AD', 'MD'];
 
-function resolveTrialSignal(trial: Trial): BaSignal | null {
+function resolveTrialSignal(trial: Trial): { signal: BaSignal | null; sharedBenchmark: boolean } {
   if (trial.demo) {
-    return demoSignal(0, Math.max(1000, trial.demo.duration), trial.demo.gaps, trial.demo.calibrated, true);
+    return {
+      signal: demoSignal(0, Math.max(1000, trial.demo.duration), trial.demo.gaps, trial.demo.calibrated, true),
+      sharedBenchmark: true,
+    };
   }
   const rec = trial.ba?.record ?? demoRecord;
-  return baSignal(rec.signalId, rec.id);
+  return {
+    signal: baSignal(rec.signalId, rec.id),
+    sharedBenchmark: rec.signalId === 'ba-st09-01',
+  };
 }
 
 /**
  * Normalizes and scales EMG RMS envelope to normalized progress [0..1] (N points)
  * so cross-day / bilateral trials with slightly different durations align cleanly on task progress.
- * Applies physiological scaling from the trial's CCI & AD/MD recruitment ratio when sharing benchmark raw traces.
+ * Applies physiological scaling only when sharing the benchmark reference trace.
  */
 function sampleEnvelopeCurve(trial: Trial, quality: QualityReport, ch: OverlayChannel, points = 180): Float64Array {
-  const signal = resolveTrialSignal(trial);
+  const { signal, sharedBenchmark } = resolveTrialSignal(trial);
   const wave = signal?.values[ch];
   if (!signal || !wave || wave.length === 0) return new Float64Array(points);
 
   const env = rmsEnvelope(wave, signal.rate);
-  // Physiological gain modulation matching recorded synergy profile (BB/TB co-activation vs AD/MD recruitment)
   let scale = 1.0;
-  if (ch === 'TB') scale = 0.55 + quality.cci * 1.15;
-  else if (ch === 'BB') scale = 0.78 + quality.cci * 0.52;
-  else if (ch === 'MD') scale = 0.72 + Math.max(0, 1.0 - quality.adMdRatio) * 0.85;
-  else if (ch === 'AD') scale = 0.75 + quality.adMdRatio * 0.34;
+  if (sharedBenchmark) {
+    if (ch === 'TB') scale = 0.55 + quality.cci * 1.15;
+    else if (ch === 'BB') scale = 0.78 + quality.cci * 0.52;
+    else if (ch === 'MD') scale = 0.72 + Math.max(0, 1.0 - quality.adMdRatio) * 0.85;
+    else if (ch === 'AD') scale = 0.75 + quality.adMdRatio * 0.34;
+  }
 
   const out = new Float64Array(points);
   for (let i = 0; i < points; i++) {
@@ -50,6 +57,24 @@ function sampleEnvelopeCurve(trial: Trial, quality: QualityReport, ch: OverlayCh
     out[i] = Number.isFinite(val) ? val * scale : 0;
   }
   return out;
+}
+
+function computePhaseGuideFractions(qA: QualityReport, qB: QualityReport): [number, number, number] {
+  const ratio = (q: QualityReport) => {
+    const r0 = q.phaseSeconds.REST ?? 0;
+    const r1 = q.phaseSeconds.REACH ?? 0;
+    const r2 = q.phaseSeconds.LIFT_TRANSFER ?? 0;
+    const r3 = q.phaseSeconds.RETURN ?? 0;
+    const sum = r0 + r1 + r2 + r3;
+    if (sum <= 0.1) return null;
+    return [r0 / sum, (r0 + r1) / sum, (r0 + r1 + r2) / sum] as const;
+  };
+  const a = ratio(qA);
+  const b = ratio(qB);
+  if (a && b) return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  if (a) return [a[0], a[1], a[2]];
+  if (b) return [b[0], b[1], b[2]];
+  return [0.08, 0.37, 0.68];
 }
 
 function CompareRadar({ qA, qB, copy, lang }: { qA: QualityReport; qB: QualityReport; copy: ArchiveText; lang: Lang }) {
@@ -158,6 +183,8 @@ export function CompareWorkspace({
     return max * 1.12;
   }, [curveA, curveB]);
 
+  const phaseGuides = useMemo(() => computePhaseGuideFractions(qA, qB), [qA, qB]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -195,11 +222,11 @@ export function CompareWorkspace({
         ctx.fillText((peakEnvelope * ratio).toFixed(2), 4, y + 3);
       }
 
-      // Phase guides (10%, 37%, 66% normalized progress)
+      // Phase guides computed from actual phase proportions
       ctx.save();
       ctx.setLineDash([3, 3]);
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
-      for (const frac of [0.10, 0.37, 0.66]) {
+      for (const frac of phaseGuides) {
         const px = padL + frac * plotW;
         ctx.beginPath();
         ctx.moveTo(px, padT);
@@ -264,11 +291,12 @@ export function CompareWorkspace({
         }
       }
 
-      // X axis labels
+      // X axis labels aligned to phase midpoints
       ctx.fillStyle = '#6B7484';
+      const [g1, g2, g3] = phaseGuides;
       const xLabels = lang === 'zh'
-        ? [[0.05, '静息'], [0.23, '前伸'], [0.51, '抬举搬运'], [0.83, '放置返回']]
-        : [[0.05, 'Rest'], [0.23, 'Reach'], [0.51, 'Transfer'], [0.83, 'Return']];
+        ? [[g1 / 2, '静息'], [(g1 + g2) / 2, '前伸'], [(g2 + g3) / 2, '抬举搬运'], [(g3 + 1) / 2, '放置返回']]
+        : [[g1 / 2, 'Rest'], [(g1 + g2) / 2, 'Reach'], [(g2 + g3) / 2, 'Transfer'], [(g3 + 1) / 2, 'Return']];
       for (const [frac, label] of xLabels) {
         ctx.fillText(String(label), padL + Number(frac) * plotW - 14, h - 5);
       }
@@ -277,7 +305,7 @@ export function CompareWorkspace({
     const ro = new ResizeObserver(draw);
     ro.observe(canvas);
     return () => ro.disconnect();
-  }, [curveA, curveB, peakEnvelope, channel, hoverIdx, lang]);
+  }, [curveA, curveB, peakEnvelope, channel, hoverIdx, lang, phaseGuides]);
 
   const totalDelta = qB.total - qA.total;
   const maxPhaseSec = Math.max(
@@ -312,7 +340,8 @@ export function CompareWorkspace({
     },
   ];
 
-  const fileBase = `MotionLab_Compare_${subject?.id ?? 'Subject'}_${trialA.id}_vs_${trialB.id}`;
+  const tagOf = (t: Trial) => `${t.dateKey ?? formatLocalDateKey(t.started)}_${String(t.subjectTrialNumber ?? t.number).padStart(2, '0')}`;
+  const fileBase = `MotionLab_Compare_${subject?.id ?? 'Subject'}_${tagOf(trialA)}_vs_${tagOf(trialB)}`;
 
   return <div className="flow-page compare-page">
     <header className="glass glass--static toolbar flow-toolbar record-toolbar">
@@ -330,9 +359,15 @@ export function CompareWorkspace({
         </button>
         <ExportMenu
           copy={copy}
-          onExportPdf={() => exportClinicalPdf(buildCompareReportHtml({ trialA, trialB, subject, qualityA: qA, qualityB: qB, lang }), `${fileBase}.pdf`).then(() => undefined)}
-          onExportCsv={() => downloadTextFile(buildCompareCsv({ trialA, trialB, qualityA: qA, qualityB: qB }), `${fileBase}.csv`, 'text/csv;charset=utf-8')}
-          onExportJson={() => downloadTextFile(JSON.stringify({ schema: 'motion-lab-compare/v1.6', trialA: trialA.id, trialB: trialB.id, qualityA: qA, qualityB: qB }, null, 2), `${fileBase}.json`, 'application/json')}
+          onExportPdf={() => exportClinicalPdf(buildCompareReportHtml({ trialA, trialB, subject, qualityA: qA, qualityB: qB, lang }), `${fileBase}.pdf`)}
+          onExportCsv={() => {
+            downloadTextFile(buildCompareCsv({ trialA, trialB, qualityA: qA, qualityB: qB, subject }), `${fileBase}.csv`, 'text/csv;charset=utf-8');
+            return true;
+          }}
+          onExportJson={() => {
+            downloadTextFile(JSON.stringify({ schema: 'motion-lab-compare/v1.6', trialA: trialA.id, trialB: trialB.id, qualityA: qA, qualityB: qB }, null, 2), `${fileBase}.json`, 'application/json');
+            return true;
+          }}
         />
       </div>
     </header>
@@ -349,7 +384,7 @@ export function CompareWorkspace({
         </button>
 
         <div className="compare-delta-center" data-good={totalDelta >= 0}>
-          <span>{lang === 'zh' ? '综合改善' : 'Delta'}</span>
+          <span>{sameRole ? (lang === 'zh' ? '综合改善' : 'Delta') : copy.vsHealthyDelta}</span>
           <strong>{totalDelta >= 0 ? `+${totalDelta}` : totalDelta}<small>{lang === 'zh' ? ' 分' : ' pt'}</small></strong>
         </div>
 

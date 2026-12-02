@@ -29,7 +29,12 @@ if (!app.requestSingleInstanceLock()) {
       const file = path.resolve(uiDirectory, '.' + (url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname)));
       const relative = path.relative(uiDirectory, file);
       if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return new Response('Not found', { status: 404 });
-      const response = await net.fetch(pathToFileURL(file).href);
+      let response;
+      try {
+        response = await net.fetch(pathToFileURL(file).href);
+      } catch {
+        return new Response('Not found', { status: 404 });
+      }
       const headers = new Headers(response.headers);
       headers.set('Content-Security-Policy', policy);
       const contentType = assetTypes[path.extname(file)];
@@ -85,7 +90,7 @@ if (!app.requestSingleInstanceLock()) {
         const pdf = await printWin.webContents.printToPDF({
           pageSize: 'A4',
           printBackground: true,
-          margins: { top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 },
+          margins: { top: 0, bottom: 0, left: 0, right: 0 },
         });
         await fs.writeFile(saveRes.filePath, pdf);
         return { ok: true, filePath: saveRes.filePath };

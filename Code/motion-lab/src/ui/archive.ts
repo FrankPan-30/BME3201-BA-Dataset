@@ -52,7 +52,6 @@ export function readSubjects(): ArchiveSubject[] {
  */
 export function buildRehabShowcaseTrials(): Trial[] {
   const baseRecord = baRecords[0];
-  const events = createBaEvents(baseRecord);
   const now = new Date();
   const makeDay = (daysAgo: number, hour: number, minute: number) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour, minute, 12);
@@ -112,7 +111,7 @@ export function buildRehabShowcaseTrials(): Trial[] {
       },
       reviewed: true,
       annotations: [
-        { id: 'ann-hb-1', atMs: 3650, tag: 'custom', note: '健侧左臂自然前伸抓握，无额外肩外展', createdAt: makeDay(14, 10, 9) },
+        { id: 'ann-hb-1', atMs: 1650, tag: 'custom', note: '健侧左臂自然前伸抓握，无额外肩外展', createdAt: makeDay(14, 10, 9) },
       ],
       clinicalNote: '健侧左臂基线参考：拮抗协同优异（CCI 0.21），搬运过程稳态波动仅 ±1.5°，作为患侧康复目标基线。',
       prescription: '维持双侧节律对称性参照。',
@@ -125,7 +124,7 @@ export function buildRehabShowcaseTrials(): Trial[] {
       },
       reviewed: true,
       annotations: [
-        { id: 'ann-d7-1', atMs: 4120, tag: 'elbow_deficit', note: '末端肘伸展仍有约 15° 受限，但耸肩幅度明显回落', createdAt: makeDay(7, 14, 20) },
+        { id: 'ann-d7-1', atMs: 2650, tag: 'elbow_deficit', note: '末端肘伸展仍有约 15° 受限，但耸肩幅度明显回落', createdAt: makeDay(7, 14, 20) },
       ],
       clinicalNote: '训练第 7 天复评：CCI 降至 0.41，肩外展峰值下降近 10°，动作流畅度显著改善。',
       prescription: '增加 250g 轻量物块负重前伸—搬运任务，强化 AD 前束募集。',
@@ -146,7 +145,7 @@ export function buildRehabShowcaseTrials(): Trial[] {
       },
       reviewed: true,
       annotations: [
-        { id: 'ann-d14-1', atMs: 4920, tag: 'custom', note: '抬举阶段肩外展控制在 25.4° 以内，协同接近健侧水平', createdAt: makeDay(0, 10, 17) },
+        { id: 'ann-d14-1', atMs: 3480, tag: 'custom', note: '抬举阶段肩外展控制在 25.4° 以内，协同接近健侧水平', createdAt: makeDay(0, 10, 17) },
       ],
       clinicalNote: '第 14 天阶段评估达优（86/100），BB/TB 共同激活指数降至 0.29，肘 ROM 达 84.6°，已接近健侧基线（94 分）。',
       prescription: '进入日常功能性端杯、拧盖等精细抓握—转移巩固阶段。',
@@ -155,11 +154,29 @@ export function buildRehabShowcaseTrials(): Trial[] {
 
   return specs.map((item, idx) => {
     const started = makeDay(item.dayOffset, item.h, item.m);
+    const originMs = baseRecord.originMs;
+    const tRestEnd = originMs + Math.round(item.preset.phaseSeconds.REST * 1000);
+    const tReachEnd = tRestEnd + Math.round(item.preset.phaseSeconds.REACH * 1000);
+    const tLiftEnd = tReachEnd + Math.round(item.preset.phaseSeconds.LIFT_TRANSFER * 1000);
+    const tReturnEnd = originMs + Math.round(item.elapsed * 1000);
+    const trialRecord: BaRecord = {
+      ...baseRecord,
+      id: item.id,
+      originMs,
+      endMs: tReturnEnd,
+      phases: [
+        { ...baseRecord.phases[0], startMs: originMs, endMs: tRestEnd },
+        { ...baseRecord.phases[1], startMs: tRestEnd, endMs: tReachEnd },
+        { ...baseRecord.phases[2], startMs: tReachEnd, endMs: tLiftEnd },
+        { ...baseRecord.phases[3], startMs: tLiftEnd, endMs: tReturnEnd },
+      ],
+    };
+    const trialEvents = createBaEvents(trialRecord);
     const quality = evaluateMovementQuality({
-      record: baseRecord,
-      events,
+      record: trialRecord,
+      events: trialEvents,
       signal: null,
-      positionMs: baseRecord.originMs + Math.round(item.elapsed * 1000),
+      positionMs: trialRecord.endMs,
       complete: true,
       preset: item.preset,
     });
@@ -174,7 +191,7 @@ export function buildRehabShowcaseTrials(): Trial[] {
       limbRole: item.limbRole,
       recordedSide: item.recordedSide,
       reviewed: item.reviewed,
-      ba: { record: baseRecord, events, segmentationComplete: true },
+      ba: { record: trialRecord, events: trialEvents, segmentationComplete: true },
       quality,
       annotations: item.annotations,
       clinicalNote: item.clinicalNote,
@@ -218,9 +235,10 @@ export const archiveText = {
     leftArm: 'Left', rightArm: 'Right', healthyBaselineRef: 'Healthy baseline',
     compareMode: 'Compare', exitCompare: 'Exit compare', compareSelected: 'Compare 2 trials',
     comparePrompt: 'Select 2 trials (A baseline, B target) for side-by-side analysis.',
-    quickFirstLast: 'First vs Latest', quickBilateral: 'Paretic vs Healthy',
+    quickFirstLast: 'First vs Latest', quickBilateral: 'Healthy vs Paretic',
     compareTitle: 'Dual-Trial Clinical Comparison', crossDayMode: 'Cross-day recovery', bilateralMode: 'Bilateral symmetry',
     swapAB: 'Swap A/B', groupA: 'Trial A (Baseline)', groupB: 'Trial B (Comparison)',
+    vsHealthyDelta: 'vs. Healthy', clearSelection: 'Clear',
     scoreRadarTitle: 'Quality Dimensions & Delta', phaseCompareTitle: 'Movement Phase Duration',
     kpiCompareTitle: 'Clinical KPI Comparison', envelopeOverlayTitle: 'Synchronized EMG Envelope Overlay',
     metricLabel: 'Metric', deltaLabel: 'Delta', baselineCurve: 'Trial A (Baseline)', targetCurve: 'Trial B (Target)',
@@ -231,15 +249,28 @@ export const archiveText = {
     addNoteBtn: 'Add marker', noAnnotations: 'No timeline annotations yet. Select a quick tag or press M during capture.',
     clinicianNote: 'Physician Clinical Note', noteAreaPlaceholder: 'Summarize motor synergy, compensation patterns, and recovery progress...',
     prescription: 'Rehabilitation Prescription', rxAreaPlaceholder: 'Next-stage home or therapist-guided training plan...',
-    saveNotes: 'Save notes', saveAndReview: 'Save & mark reviewed', notesSaved: 'Saved',
+    saveNotes: 'Save notes', saveAndReview: 'Save & mark reviewed', unmarkReviewed: 'Unmark reviewed', notesSaved: 'Saved',
+    unsavedNotesConfirm: 'You have unsaved clinical notes or prescription edits. Discard them and leave?',
     annotationBadge: 'notes', hasNoteBadge: 'Clinician note',
     exportBtn: 'Export', exportPdf: 'Clinical Report (PDF)', exportCsv: 'Research Data (CSV)',
     exportJson: 'Summary (JSON)', exportVideo: 'Recording (WebM)',
+    exportSaved: 'PDF report saved', exportPrinted: 'Print dialog opened',
+    exportCsvDone: 'CSV exported', exportJsonDone: 'JSON exported', exportVideoDone: 'WebM exported',
+    exportFailed: 'Export failed',
     storageManage: 'Storage', storageTitle: 'Local Storage & Video Manager',
     storageTotalTrials: 'Archived trials', storageVideoCount: 'Saved videos', storageVideoSize: 'Video footprint',
     keepMetricsHint: 'Clearing videos only removes media blobs — all scores, phases, annotations and physician notes stay intact.',
-    clearVideo: 'Remove video', clearAllVideos: 'Clear all videos', noVideos: 'No recorded video blobs stored locally.',
+    clearVideo: 'Remove video', clearAllVideos: 'Clear all videos', confirmClearVideo: 'Confirm remove', confirmClearAllVideos: 'Confirm clear all',
+    storageError: 'Failed to update local storage.',
+    noVideos: 'No recorded video blobs stored locally.',
     poseMenuTitle: 'IMU Source & Options', poseLimbPrefix: 'Recorded limb',
+    returnLive: 'Back to capture', backCompare: 'Back to compare',
+    deleteSubject: 'Delete patient', confirmDeleteSubject: 'Confirm delete',
+    deleteSubjectHint: 'Existing trials will stay under Unassigned.',
+    calendarFind: 'Calendar', prevMonth: 'Previous month', nextMonth: 'Next month',
+    jumpLatestDate: 'Latest record', prevRecordDay: 'Previous day', nextRecordDay: 'Next day',
+    clearDateFilter: 'Show all dates', calendarEmptyMonth: 'No records in this month',
+    calendarLegendParetic: 'Affected arm', calendarLegendHealthy: 'Healthy baseline',
   },
   zh: {
     home: '首页', archive: '康复档案', enter: '进入实时采集', swipeEnter: '上滑或点击进入实时采集',
@@ -269,9 +300,10 @@ export const archiveText = {
     leftArm: '左臂', rightArm: '右臂', healthyBaselineRef: '健侧基线',
     compareMode: '对比模式', exitCompare: '退出对比', compareSelected: '开始同屏对比',
     comparePrompt: '勾选任意 2 条试次（A 为基准组，B 为对比组），进入同屏深度对照。',
-    quickFirstLast: '首末次对比', quickBilateral: '患侧 vs 健侧',
-    compareTitle: '双试次临床对比', crossDayMode: '跨日康复对比', bilateralMode: '患侧 vs 健侧对照',
+    quickFirstLast: '首末次对比', quickBilateral: '健侧基线 vs 患侧',
+    compareTitle: '双试次临床对比', crossDayMode: '跨日康复对比', bilateralMode: '健侧基线 vs 患侧对照',
     swapAB: '互换 A/B', groupA: '试次 A（基准组）', groupB: '试次 B（对比组）',
+    vsHealthyDelta: '较健侧差距', clearSelection: '清空',
     scoreRadarTitle: '三维度与综合评分对比', phaseCompareTitle: '4 阶段耗时对比',
     kpiCompareTitle: '核心临床指标对照表', envelopeOverlayTitle: '同步时间轴 EMG 包络叠图对比',
     metricLabel: '评估指标', deltaLabel: '变化量', baselineCurve: '试次 A（基准）', targetCurve: '试次 B（目标）',
@@ -282,15 +314,28 @@ export const archiveText = {
     addNoteBtn: '添加批注', noAnnotations: '暂无时间轴批注，可选择快捷标签或采集中按 M 键标记。',
     clinicianNote: '医生临床评语', noteAreaPlaceholder: '记录协同改善情况、主要代偿模式与关键观察结论...',
     prescription: '下阶段康复训练处方', rxAreaPlaceholder: '填写居家或治疗师辅助训练方案建议...',
-    saveNotes: '保存评语', saveAndReview: '保存并标为已复盘', notesSaved: '已保存',
+    saveNotes: '保存评语', saveAndReview: '保存并标为已复盘', unmarkReviewed: '取消已复盘', notesSaved: '已保存',
+    unsavedNotesConfirm: '当前有尚未保存的医生评语或处方修改，确认放弃并离开吗？',
     annotationBadge: '条批注', hasNoteBadge: '含评语',
     exportBtn: '导出', exportPdf: '临床评估报告 (PDF)', exportCsv: '完整科研数据 (CSV)',
     exportJson: '结构化摘要 (JSON)', exportVideo: '视频录像 (WebM)',
+    exportSaved: '已导出 PDF 报告', exportPrinted: '已打开打印预览',
+    exportCsvDone: '已导出科研 CSV', exportJsonDone: '已导出摘要 JSON', exportVideoDone: '已导出视频录像',
+    exportFailed: '导出失败',
     storageManage: '本地存储', storageTitle: '本地录像与存储空间管理',
     storageTotalTrials: '已存试次', storageVideoCount: '含录像试次', storageVideoSize: '录像总占用',
     keepMetricsHint: '清理录像仅释放视频文件空间，动作质量评分、分期、批注与医生评语将完整保留。',
-    clearVideo: '仅清理录像', clearAllVideos: '一键清理全部录像', noVideos: '本地暂无占用空间的录像文件。',
+    clearVideo: '仅清理录像', clearAllVideos: '一键清理全部录像', confirmClearVideo: '确认清理', confirmClearAllVideos: '确认全部清理',
+    storageError: '更新本地存储失败，请重试。',
+    noVideos: '本地暂无占用空间的录像文件。',
     poseMenuTitle: 'IMU 数据源与调试项', poseLimbPrefix: '本次采集肢体',
+    returnLive: '返回采集', backCompare: '返回对比',
+    deleteSubject: '删除患者档案', confirmDeleteSubject: '确认删除档案',
+    deleteSubjectHint: '删除后该患者名下试次仍将保留在“未分配受试者”中。',
+    calendarFind: '按日历查找', prevMonth: '上月', nextMonth: '下月',
+    jumpLatestDate: '跳至最新记录', prevRecordDay: '上一记录日', nextRecordDay: '下一记录日',
+    clearDateFilter: '查看全部日期', calendarEmptyMonth: '本月暂无评估记录',
+    calendarLegendParetic: '患侧评估', calendarLegendHealthy: '健侧基线',
   },
 };
 export type ArchiveText = typeof archiveText.en;

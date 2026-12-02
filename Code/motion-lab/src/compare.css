@@ -59,6 +59,26 @@
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.15);
 }
+.export-dropdown--portal {
+  position: fixed;
+  right: auto;
+  z-index: 120;
+}
+.export-feedback {
+  position: fixed;
+  z-index: 125;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(22, 24, 31, 0.92);
+  color: #FFFFFF;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
+}
+.export-feedback[data-tone="err"] {
+  background: var(--danger);
+}
 .export-item {
   display: flex;
   align-items: center;
@@ -84,29 +104,23 @@
 .export-item:hover:not(:disabled) { background: var(--surface-hover); }
 .export-item:disabled { opacity: 0.42; cursor: not-allowed; }
 
-/* Slide-Over Clinical Notes & Timeline Annotations Drawer */
-.drawer-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 48;
-  background: rgba(15, 23, 42, 0.16);
-  backdrop-filter: blur(2px);
-}
+/* Slide-Over Clinical Notes & Timeline Annotations Drawer (Non-blocking) */
 .clinical-drawer {
   position: fixed;
   top: 14px;
   right: 14px;
   bottom: 14px;
-  width: min(410px, calc(100vw - 28px));
+  width: min(420px, calc(100vw - 28px));
   z-index: 50;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 10px;
   padding: 14px 16px;
   border-radius: var(--r-lg);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+  border: 1px solid var(--glass-edge);
+  box-shadow: -8px 16px 48px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06);
   overflow: hidden;
   animation: drawer-slide-in 240ms var(--ease-spring) both;
 }
@@ -197,26 +211,31 @@
 }
 .drawer-ann-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
-  padding: 6px 8px;
+  padding: 7px 8px;
   border-radius: var(--r-sm);
 }
 .drawer-ann-jump {
   flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   padding: 2px 4px;
   border: 0;
   background: transparent;
   text-align: left;
   font-size: 12px;
+}
+.drawer-ann-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .drawer-ann-time {
   flex: none;
@@ -238,12 +257,34 @@
 .drawer-ann-tag[data-tag="custom"] { background: rgba(43, 140, 190, 0.14); color: #0369A1; }
 .drawer-ann-tag[data-tag="elbow_deficit"] { background: rgba(126, 87, 194, 0.14); color: #6D28D9; }
 .drawer-ann-text {
-  flex: 1 1 0;
+  width: 100%;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.45;
   color: var(--text-secondary);
+}
+.drawer-outcome-sub { font-size: 11px; color: var(--text-tertiary); font-weight: 400; }
+.drawer-outcome-grid { display: grid; gap: 6px; }
+.drawer-outcome-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.drawer-outcome-seg { padding: 2px; gap: 2px; }
+.drawer-outcome-seg button { min-height: 22px; padding: 2px 8px; font-size: 11px; }
+.drawer-save-error {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: 12px;
+  font-weight: 500;
 }
 .drawer-ann-del { flex: none; width: 26px; height: 26px; color: var(--text-tertiary); }
 .drawer-ann-del:hover { color: var(--danger); }
@@ -536,3 +577,13 @@
 }
 .record-compare-badge[data-slot="A"] { background: #64748B; border-color: #64748B; color: #FFFFFF; }
 .record-compare-badge[data-slot="B"] { background: #0D9488; border-color: #0D9488; color: #FFFFFF; }
+
+@media (max-width: 1120px) {
+  .compare-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compare-radar-wrap { grid-template-columns: 108px minmax(0, 1fr); gap: 8px; }
+  .compare-radar-svg { width: 108px; height: 104px; }
+}
+@media (max-width: 720px) {
+  .compare-cards-grid { grid-template-columns: minmax(0, 1fr); }
+  .compare-banner { grid-template-columns: minmax(0, 1fr); }
+}

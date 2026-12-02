@@ -132,11 +132,11 @@ body {
 .glass--plot::after { display: none; }
 
 /* Universal Specular Light-Tracking on ALL Interactive Buttons */
-button:not(:disabled):not(.subject-card) {
+button:not(:disabled):not(.subject-card):not(.annotation-pin) {
   position: relative;
   overflow: hidden;
 }
-button:not(:disabled):not(.subject-card)::after {
+button:not(:disabled):not(.subject-card):not(.annotation-pin)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -160,7 +160,7 @@ button:is(.btn-primary, .primary, [aria-pressed="true"]):not(:disabled)::after {
     transparent 76%
   );
 }
-button[data-spotlight]:not(:disabled):not(.subject-card)::after {
+button[data-spotlight]:not(:disabled):not(.subject-card):not(.annotation-pin)::after {
   opacity: 1;
 }
 

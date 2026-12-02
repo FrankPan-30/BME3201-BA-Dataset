@@ -33,8 +33,17 @@ export function StorageManagerModal({
 }) {
   const [quotaText, setQuotaText] = useState<string>('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const summary = summarizeLocalStorage(trials);
   const videoTrials = trials.filter((t) => t.video && t.video.size > 0);
+
+  useEffect(() => {
+    if (!open) {
+      setConfirmId(null);
+      setErrorMsg(null);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open || typeof navigator === 'undefined' || !navigator.storage?.estimate) return;
@@ -49,7 +58,10 @@ export function StorageManagerModal({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -86,6 +98,7 @@ export function StorageManagerModal({
 
       {quotaText && <p className="storage-quota-line">IndexedDB: {quotaText}</p>}
       <p className="storage-hint">{copy.keepMetricsHint}</p>
+      {errorMsg && <p className="drawer-save-error" role="alert">{errorMsg}</p>}
 
       <div className="storage-list-wrap">
         {videoTrials.length === 0 ? (
@@ -98,6 +111,7 @@ export function StorageManagerModal({
               const num = String(trial.subjectTrialNumber ?? trial.number).padStart(2, '0');
               const label = `${sub?.name ?? copy.unassigned} · ${dk} (${lang === 'zh' ? `第 ${num} 次` : `#${num}`})`;
               const size = trial.video?.size ?? 0;
+              const confirming = confirmId === trial.id;
               return <li key={trial.id} className="well storage-video-row">
                 <div className="storage-video-meta">
                   <strong>{label}</strong>
@@ -113,15 +127,26 @@ export function StorageManagerModal({
                   </button>
                   <button
                     type="button"
-                    className="button stop-button"
+                    className={'button ' + (confirming ? 'btn-primary' : 'stop-button')}
                     disabled={busyId !== null}
                     onClick={async () => {
+                      if (!confirming) {
+                        setConfirmId(trial.id);
+                        return;
+                      }
                       setBusyId(trial.id);
-                      try { await onStripVideo(trial); }
-                      finally { setBusyId(null); }
+                      setErrorMsg(null);
+                      try {
+                        await onStripVideo(trial);
+                        setConfirmId(null);
+                      } catch {
+                        setErrorMsg(copy.storageError);
+                      } finally {
+                        setBusyId(null);
+                      }
                     }}
                   >
-                    <Trash2 size={13} /><span>{copy.clearVideo}</span>
+                    <Trash2 size={13} /><span>{confirming ? copy.confirmClearVideo : copy.clearVideo}</span>
                   </button>
                 </div>
               </li>;
@@ -134,15 +159,26 @@ export function StorageManagerModal({
         <button type="button" className="button" onClick={onClose}>{copy.cancel}</button>
         {videoTrials.length > 0 && <button
           type="button"
-          className="button stop-button"
+          className={'button ' + (confirmId === 'all' ? 'btn-primary' : 'stop-button')}
           disabled={busyId !== null}
           onClick={async () => {
+            if (confirmId !== 'all') {
+              setConfirmId('all');
+              return;
+            }
             setBusyId('all');
-            try { await onClearAllVideos(); }
-            finally { setBusyId(null); }
+            setErrorMsg(null);
+            try {
+              await onClearAllVideos();
+              setConfirmId(null);
+            } catch {
+              setErrorMsg(copy.storageError);
+            } finally {
+              setBusyId(null);
+            }
           }}
         >
-          <Trash2 size={14} /><span>{copy.clearAllVideos}</span>
+          <Trash2 size={14} /><span>{confirmId === 'all' ? copy.confirmClearAllVideos : copy.clearAllVideos}</span>
         </button>}
       </footer>
     </section>

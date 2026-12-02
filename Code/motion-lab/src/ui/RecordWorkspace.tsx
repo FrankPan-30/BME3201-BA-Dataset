@@ -11,7 +11,7 @@ import {
   exportClinicalPdf, exportTrialVideo,
 } from '../export/exportReport';
 import { Evidence, ReviewPanel } from '../Panels';
-import { freshOutcome, phases, type Kinematic, type Trial, type TrialAnnotation } from '../model';
+import { freshOutcome, phases, type Kinematic, type Outcome, type Trial, type TrialAnnotation } from '../model';
 import { createPoseClock } from '../pose/poseClock';
 import { createMockPose } from '../pose/mockPose';
 import { createRecordedPose, type PoseRecord } from '../pose/poseRecord';
@@ -29,7 +29,7 @@ import { DemoPlot } from './LiveWorkspace';
 import { ReplayControls, ReplayShortcuts, useReplay } from './replayControls';
 
 export function RecordWorkspace({
-  t, labels, pose, copy, lang, entry, subject, poseRecords, attachPose, back, next, persist, discard, canUpdate,
+  t, labels, pose, copy, lang, entry, subject, poseRecords, attachPose, back, backLabel, next, persist, discard, canUpdate,
 }: {
   t: FlowText;
   labels: Labels;
@@ -41,6 +41,7 @@ export function RecordWorkspace({
   poseRecords: Record<string, PoseRecord>;
   attachPose: (id: string, data: PoseRecord | null) => void;
   back: () => void;
+  backLabel?: string;
   next?: () => void;
   persist: (trial: Trial) => Promise<void>;
   discard: (id: string) => Promise<void>;
@@ -67,9 +68,12 @@ export function RecordWorkspace({
   const [focus, setFocus] = useState<'detour' | 'activation' | null>(null);
   const [reviewed, setReviewed] = useState(Boolean(stored?.reviewed));
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [dirtyNotes, setDirtyNotes] = useState(false);
   const [error, setError] = useState<string>();
   const [working, setWorking] = useState(false);
   const discardDialog = useRef<HTMLDialogElement>(null);
+  const leaveDialog = useRef<{ open: boolean; target: (() => void) | null }>({ open: false, target: null });
+  const leaveModalRef = useRef<HTMLDialogElement>(null);
   const clock = useMemo(createPoseClock, []);
   const available = (record?.originMs ?? 0) + Math.round(trial.elapsed * 1000);
   const transfer = baObserved(events, 'LIFT_TRANSFER');
@@ -106,26 +110,38 @@ export function RecordWorkspace({
     annotations: TrialAnnotation[];
     clinicalNote: string;
     prescription: string;
-    markReviewed?: boolean;
-  }) {
-    if (!stored) return;
+    outcome: Outcome;
+    reviewed: boolean;
+  }): Promise<boolean> {
+    if (!stored) return false;
     setWorking(true);
     setError(undefined);
     try {
-      const nextReviewed = nextState.markReviewed ? true : reviewed;
       await persist({
         ...stored,
         annotations: nextState.annotations,
         clinicalNote: nextState.clinicalNote,
         prescription: nextState.prescription,
-        reviewed: nextReviewed,
+        outcome: nextState.outcome,
+        reviewed: nextState.reviewed,
       });
-      if (nextState.markReviewed) setReviewed(true);
+      setReviewed(nextState.reviewed);
+      return true;
     } catch {
       setError(copy.saveError);
+      return false;
     } finally {
       setWorking(false);
     }
+  }
+
+  function confirmNavigate(action: () => void) {
+    if (!dirtyNotes) {
+      action();
+      return;
+    }
+    leaveDialog.current = { open: true, target: action };
+    leaveModalRef.current?.showModal();
   }
 
   async function remove() {
@@ -146,9 +162,9 @@ export function RecordWorkspace({
   const fileBase = `MotionLab_${subject?.id ?? 'Benchmark'}_${dateLabel ?? 'Sample'}_${String(stored?.subjectTrialNumber ?? stored?.number ?? 1).padStart(2, '0')}`;
 
   function handleExportPdf() {
-    if (!quality) return;
+    if (!quality) return Promise.resolve({ status: 'error' as const, error: labels.baUnavailable });
     const html = buildSingleTrialReportHtml({ trial, subject, quality, lang });
-    return exportClinicalPdf(html, `${fileBase}.pdf`).then(() => undefined);
+    return exportClinicalPdf(html, `${fileBase}.pdf`);
   }
 
   function handleExportCsv() {
@@ -156,13 +172,18 @@ export function RecordWorkspace({
     const sig = demo
       ? demoSignal(0, Math.max(1000, demo.duration), demo.gaps, demo.calibrated, true)
       : baSignal(targetRecord.signalId, targetRecord.id);
-    const attachedPose = record && poseRecords[record.id]
-      ? createRecordedPose(poseRecords[record.id])
+    const quiet = record?.phases.find((phase) => phase.code === 'REST');
+    const rest = quiet && quiet.startMs !== null && quiet.endMs !== null
+      ? [quiet.startMs / 1000, quiet.endMs / 1000] as const
+      : undefined;
+    const attachedPose = record && poseRecords[trial.id]
+      ? createRecordedPose(poseRecords[trial.id], rest)
       : demo
         ? demoPose(demo.initialHealth, demo.gaps, true, false, demo.duration, recordedSide)
         : createMockPose(targetRecord, recordedSide);
     const csv = buildTrialCsv({ trial, record: targetRecord, signal: sig, pose: attachedPose, lang });
     downloadTextFile(csv, `${fileBase}.csv`, 'text/csv;charset=utf-8');
+    return true;
   }
 
   function handleExportJson() {
@@ -175,19 +196,22 @@ export function RecordWorkspace({
       dateKey: dateLabel,
       trialNumber: stored?.subjectTrialNumber ?? stored?.number ?? 0,
       elapsedSeconds: trial.elapsed,
+      outcome: trial.outcome,
       quality,
       annotations,
       clinicalNote,
       prescription,
     };
     downloadTextFile(JSON.stringify(payload, null, 2), `${fileBase}.json`, 'application/json;charset=utf-8');
+    return true;
   }
 
   return <div className="flow-page">
     <header className="glass glass--static toolbar flow-toolbar record-toolbar">
       <div className="toolbar-main">
-        <button type="button" className="button record-back-pill" onClick={back} aria-label={copy.back} title={copy.back}>
-          <ArrowLeft size={15} /><span>{copy.back}</span>
+        <button type="button" className="button record-back-pill" onClick={() => confirmNavigate(back)}
+          aria-label={backLabel ?? copy.back} title={backLabel ?? copy.back}>
+          <ArrowLeft size={15} /><span>{backLabel ?? copy.back}</span>
         </button>
         <h1>{copy.trial}</h1>
         {subject && <span className="chip chip--subject" title={`${subject.name} · ${subject.id}`}>
@@ -216,7 +240,7 @@ export function RecordWorkspace({
           onExportPdf={() => handleExportPdf()}
           onExportCsv={handleExportCsv}
           onExportJson={handleExportJson}
-          onExportVideo={trial.video ? () => { exportTrialVideo(trial, fileBase); } : undefined}
+          onExportVideo={trial.video ? () => exportTrialVideo(trial, fileBase) : undefined}
         />
         {stored && <button
           type="button"
@@ -228,7 +252,7 @@ export function RecordWorkspace({
         >
           <Trash2 size={15} />
         </button>}
-        {next && <button type="button" className="button toolbar-sub-btn" onClick={next}>{t.new}</button>}
+        {next && <button type="button" className="button toolbar-sub-btn" onClick={() => confirmNavigate(next)}>{t.new}</button>}
         <ReplayControls t={t} replay={replay} />
       </div>
     </header>
@@ -248,7 +272,7 @@ export function RecordWorkspace({
         known
         calibrated={demo.calibrated}
         gapHistory={demo.gaps}
-        markers={demo.markers}
+        markers={annotations.length > 0 ? [] : demo.markers}
         position={replay.position}
         limit={demo.duration}
         seek={replay.seekMs}
@@ -284,7 +308,7 @@ export function RecordWorkspace({
       <BaChart key={trial.id} t={labels} poseText={pose} clock={clock} record={record} defaultSide={recordedSide}
         limbBadge={limbBadge} annotations={annotations}
         positionMs={replay.position} availableMs={available} review started
-        poseRecord={poseRecords[record.id]} onPoseRecord={(value) => attachPose(record.id, value)}
+        poseRecord={poseRecords[trial.id]} onPoseRecord={(value) => attachPose(trial.id, value)}
         analysis={analysis} onClearAnalysis={() => setWindowPhase(undefined)} onSeek={replay.seekMs} />
     </div> : <div className="workspace-grid">
       <Chart t={labels} kind={kind} setKind={setKind} time={replay.time} available={trial.elapsed}
@@ -309,6 +333,20 @@ export function RecordWorkspace({
       </div>
     </dialog>}
 
+    <dialog ref={leaveModalRef} className="glass-dialog" aria-labelledby="unsaved-leave-title">
+      <div className="archive-discard">
+        <h2 id="unsaved-leave-title">{copy.notesBtn}</h2>
+        <p>{copy.unsavedNotesConfirm}</p>
+        <div className="dialog-actions">
+          <button type="button" className="button" autoFocus onClick={() => leaveModalRef.current?.close()}>{t.cancel}</button>
+          <button type="button" className="button stop-button" onClick={() => {
+            leaveModalRef.current?.close();
+            leaveDialog.current.target?.();
+          }}>{backLabel ?? copy.back}</button>
+        </div>
+      </div>
+    </dialog>
+
     {stored && <ClinicalNotesDrawer
       open={drawerOpen}
       onClose={() => setDrawerOpen(false)}
@@ -316,12 +354,16 @@ export function RecordWorkspace({
       annotations={annotations}
       clinicalNote={clinicalNote}
       prescription={prescription}
+      outcome={trial.outcome}
       reviewed={reviewed}
       canSave={canUpdate}
       saving={working}
+      saveError={error}
       lang={lang}
+      labels={labels}
       copy={copy}
       onSeek={replay.seekMs}
+      onDirtyChange={setDirtyNotes}
       onSaveAll={saveAnnotationsAndNotes}
     />}
   </div>;

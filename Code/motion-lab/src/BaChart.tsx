@@ -1,5 +1,6 @@
 import { Activity, Box, MoreHorizontal } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { baSeconds, type BaRecord } from './ba';
 import { BaWaveCanvas } from './BaWaveCanvas';
 import { baSignal, baSignalMetrics, waveformTrack, type BaChannel, type BaSignal } from './baSignal';
@@ -74,20 +75,53 @@ export function BaChart({ t, poseText: pt, clock, record, positionMs, availableM
   const [pane, setPane] = useState<'waves' | 'pose'>('waves');
   const [mock, setMock] = useState(!live);
   const [poseMenuOpen, setPoseMenuOpen] = useState(false);
+  const poseMenuBtnRef = useRef<HTMLButtonElement>(null);
   const poseMenuRef = useRef<HTMLDivElement>(null);
+  const [poseMenuPos, setPoseMenuPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const [activeMuscle, setActiveMuscle] = useState<BaChannel | null>(null);
   const [importError, setImportError] = useState(false);
   const imuFile = useRef<HTMLInputElement>(null);
   const importRequest = useRef(0);
   const [mockSide, setMockSide] = useState<Side>(defaultSide);
   useEffect(() => { setMockSide(defaultSide); }, [defaultSide]);
+  useLayoutEffect(() => {
+    if (!poseMenuOpen) return;
+    const syncPos = () => {
+      const btn = poseMenuBtnRef.current;
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const menuW = poseMenuRef.current?.offsetWidth ?? 220;
+      const menuH = poseMenuRef.current?.offsetHeight ?? 180;
+      const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
+      const openUp = rect.bottom + 6 + menuH > window.innerHeight - 8 && rect.top - 6 - menuH >= 8;
+      const rawTop = openUp ? rect.top - 6 - menuH : rect.bottom + 6;
+      const top = Math.max(8, Math.min(rawTop, window.innerHeight - menuH - 8));
+      setPoseMenuPos({ top, left });
+    };
+    syncPos();
+    window.addEventListener('resize', syncPos);
+    window.addEventListener('scroll', syncPos, true);
+    return () => {
+      window.removeEventListener('resize', syncPos);
+      window.removeEventListener('scroll', syncPos, true);
+    };
+  }, [poseMenuOpen, mock, poseRecord, importError]);
   useEffect(() => {
     if (!poseMenuOpen) return;
     const onDown = (event: PointerEvent) => {
-      if (poseMenuRef.current && !poseMenuRef.current.contains(event.target as Node)) setPoseMenuOpen(false);
+      const node = event.target as Node;
+      if (poseMenuBtnRef.current?.contains(node) || poseMenuRef.current?.contains(node)) return;
+      setPoseMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPoseMenuOpen(false);
     };
     window.addEventListener('pointerdown', onDown);
-    return () => window.removeEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [poseMenuOpen]);
   const isZh = t.muscle.includes('肌电');
   const tagMap = annotationTagLabels[isZh ? 'zh' : 'en'];
@@ -176,8 +210,9 @@ export function BaChart({ t, poseText: pt, clock, record, positionMs, availableM
       <div className="panel-title"><Box size={18} /><h2>{pt.pose}</h2></div>
       <div className="pose-heading-tools">
         <span className="chip chip--accent">{live && <i className="pose-live-dot" aria-hidden="true" />}{live && !review ? pt.live : mock || demo ? pt.demo : pt.replay}</span>
-        {!live && <div className="pose-more-wrap" ref={poseMenuRef}>
+        {!live && <div className="pose-more-wrap">
           <button
+            ref={poseMenuBtnRef}
             type="button"
             className="icon-button pose-more-btn"
             aria-label="IMU options"
@@ -192,27 +227,31 @@ export function BaChart({ t, poseText: pt, clock, record, positionMs, availableM
               event.currentTarget.value = '';
               if (file) void importPose(file);
             }} />
-          {poseMenuOpen && <div className="glass pose-more-menu" role="menu">
-            <div className="pose-more-limb">
-              <span>{isZh ? '采集肢体' : 'Limb'}:</span>
-              <b>{limbBadge ?? (defaultSide === 'left' ? pt.left : pt.right)}</b>
-            </div>
-            <button type="button" className="export-item" role="menuitemcheckbox" aria-checked={mock}
-              onClick={() => { setMock(!mock); setPane('pose'); setPoseMenuOpen(false); }}>
-              <span>{pt.mock}</span>
-              <b>{mock ? (isZh ? '已开启' : 'On') : (isZh ? '关闭' : 'Off')}</b>
-            </button>
-            <button type="button" className="export-item" role="menuitem"
-              onClick={() => { setPoseMenuOpen(false); imuFile.current?.click(); }}>
-              <span>{pt.importImu}</span>
-            </button>
-            {poseRecord && <button type="button" className="export-item" role="menuitem"
-              onClick={() => { importRequest.current++; onPoseRecord(null); setImportError(false); setPoseMenuOpen(false); }}>
-              <span>{pt.detach}</span>
-            </button>}
-            {importError && <small className="pose-more-msg" role="alert">{pt.importError}</small>}
-            {!mock && poseRecord && <small className="pose-more-msg">{pt.imported}</small>}
-          </div>}
+          {poseMenuOpen && typeof document !== 'undefined' && createPortal(
+            <div ref={poseMenuRef} className="glass pose-more-menu pose-more-menu--portal" role="menu"
+              style={{ top: poseMenuPos.top, left: poseMenuPos.left }}>
+              <div className="pose-more-limb">
+                <span>{isZh ? '采集肢体' : 'Limb'}:</span>
+                <b>{limbBadge ?? (defaultSide === 'left' ? pt.left : pt.right)}</b>
+              </div>
+              <button type="button" className="export-item" role="menuitemcheckbox" aria-checked={mock}
+                onClick={() => { setMock(!mock); setPane('pose'); setPoseMenuOpen(false); }}>
+                <span>{pt.mock}</span>
+                <b>{mock ? (isZh ? '已开启' : 'On') : (isZh ? '关闭' : 'Off')}</b>
+              </button>
+              <button type="button" className="export-item" role="menuitem"
+                onClick={() => { setPoseMenuOpen(false); imuFile.current?.click(); }}>
+                <span>{pt.importImu}</span>
+              </button>
+              {poseRecord && <button type="button" className="export-item" role="menuitem"
+                onClick={() => { importRequest.current++; onPoseRecord(null); setImportError(false); setPoseMenuOpen(false); }}>
+                <span>{pt.detach}</span>
+              </button>}
+              {importError && <small className="pose-more-msg" role="alert">{pt.importError}</small>}
+              {!mock && poseRecord && <small className="pose-more-msg">{pt.imported}</small>}
+            </div>,
+            document.body,
+          )}
         </div>}
       </div>
     </div>
@@ -281,13 +320,16 @@ export function BaChart({ t, poseText: pt, clock, record, positionMs, availableM
               {demo?.markers.filter((mark) => mark >= domainStart && mark <= domainEnd).map((mark, index) =>
                 <i key={index} className="demo-mark" style={{ left: percent(mark) + '%' }} aria-hidden="true" />)}
               {annotations.filter((ann) => ann.atMs >= domainStart && ann.atMs <= domainEnd).map((ann) => {
+                const posPct = percent(ann.atMs);
+                const edge = posPct < 18 ? 'start' : posPct > 82 ? 'end' : undefined;
                 const label = `${tagMap[ann.tag]} · ${(ann.atMs / 1000).toFixed(2)} s${ann.note ? ` · ${ann.note}` : ''}`;
                 return <button
                   key={ann.id}
                   type="button"
                   className="annotation-pin"
                   data-tag={ann.tag}
-                  style={{ left: percent(ann.atMs) + '%' }}
+                  data-edge={edge}
+                  style={{ left: posPct + '%' }}
                   title={label}
                   aria-label={label}
                   onPointerDown={(event) => event.stopPropagation()}

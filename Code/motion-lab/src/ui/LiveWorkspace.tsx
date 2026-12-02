@@ -40,6 +40,7 @@ export type LiveWorkspaceProps = {
   onCompleteCapture: (draft: UiTrial, media: LiveCapturedMedia) => void;
   openTrial: () => void;
   archiveNote: string;
+  isActivePage?: boolean;
 };
 
 const clockText = (ms: number) => {
@@ -97,12 +98,14 @@ export function DemoPlot({
   const events = useMemo(() => assessment ? demoEvents(limit ?? position, limit) : [], [assessment, limit, position]);
   const movementLabels = assessment || !known ? labels : { ...labels, baAwait: t.awaitStart, baClock: t.previewTime };
 
-  // Quantize live quality evaluation to 250ms steps to keep CPU usage minimal
+  // Quantize live quality evaluation to 250ms steps and compute only during active capture or replay
   const evalBucketMs = replay ? (limit ?? position) : Math.floor(position / 250) * 250;
   const quality = useMemo(() => {
     if (trial?.quality && replay) return trial.quality;
-    if (!known) return null;
-    const fullSig = demoSignal(0, Math.max(1000, evalBucketMs), gapHistory, calibrated, true);
+    if (!known || (!replay && !assessment)) return null;
+    const emgActive = replay || hasEmg || gapHistory.length > 0;
+    const evalSpanMs = Math.min(Math.max(1000, evalBucketMs), 20_000);
+    const fullSig = demoSignal(0, evalSpanMs, gapHistory, calibrated, emgActive);
     return evaluateMovementQuality({
       record: demoRecord,
       events,
@@ -112,7 +115,7 @@ export function DemoPlot({
       calibrated,
       gapCount: gapHistory.length,
     });
-  }, [trial?.quality, replay, known, evalBucketMs, gapHistory, calibrated, events]);
+  }, [trial?.quality, replay, known, assessment, hasEmg, evalBucketMs, gapHistory, calibrated, events]);
 
   return <div className="ba-workspace">
     <div className="ba-header-grid">
@@ -121,7 +124,7 @@ export function DemoPlot({
       <QualityPanel
         t={labels}
         quality={quality}
-        active={known}
+        active={known && (replay || assessment)}
         live={!replay}
         onSelectDimension={seek ? (dim) => {
           const target = dim === 'muscle' ? demoBoundaries[1] : dim === 'stability' ? demoBoundaries[2] : 0;
@@ -260,7 +263,7 @@ export function DemoSummary({ t, labels, trial, quality, actions, note }: Pick<L
 }
 
 export function LiveWorkspace({
-  t, labels, pose, archiveCopy, subject, limbRole, onLimbRoleChange, subjectDayTrial, onChooseSubject, state, send, onCompleteCapture, openTrial, archiveNote,
+  t, labels, pose, archiveCopy, subject, limbRole, onLimbRoleChange, subjectDayTrial, onChooseSubject, state, send, onCompleteCapture, openTrial, archiveNote, isActivePage = true,
 }: LiveWorkspaceProps) {
   const [panel, setPanel] = useState(false);
   const [now, setNow] = useState(() => performance.now());
@@ -268,9 +271,11 @@ export function LiveWorkspace({
   // Real Camera Preview & Synchronized MediaRecorder
   const [cameraState, setCameraState] = useState<'none' | 'loading' | 'ready' | 'unavailable' | 'interrupted'>('none');
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [recordingVideo, setRecordingVideo] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
   const captureRef = useRef<Capture | null>(null);
   const camReqRef = useRef(0);
+  const recordStartPerfRef = useRef<number | null>(null);
   const videoEndedSecRef = useRef<number | null>(null);
 
   const closeCamera = useCallback(() => {
@@ -278,6 +283,7 @@ export function LiveWorkspace({
     releaseCamera(streamRef.current);
     streamRef.current = null;
     setCameraStream(null);
+    setRecordingVideo(false);
     setCameraState('none');
   }, []);
 
@@ -304,6 +310,10 @@ export function LiveWorkspace({
           if (streamRef.current !== preview) return;
           streamRef.current = null;
           setCameraStream(null);
+          setRecordingVideo(false);
+          if (captureRef.current && recordStartPerfRef.current !== null) {
+            videoEndedSecRef.current ??= Math.max(0, (performance.now() - recordStartPerfRef.current) / 1000);
+          }
           setCameraState(captureRef.current ? 'interrupted' : 'unavailable');
         }, { once: true });
       }
@@ -319,6 +329,13 @@ export function LiveWorkspace({
     releaseCamera(streamRef.current);
   }, []);
 
+  // Automatically release camera preview when navigating back to Home/Archive while not recording
+  useEffect(() => {
+    if (!isActivePage && state.stage !== 'recording' && state.stage !== 'reconnecting' && state.stage !== 'stopping') {
+      if (streamRef.current || cameraState === 'loading') closeCamera();
+    }
+  }, [isActivePage, state.stage, cameraState, closeCamera]);
+
   const prevStage = useRef(state.stage);
   useEffect(() => {
     if (prevStage.current === 'connecting' && state.stage === 'preview') setPanel(false);
@@ -329,19 +346,34 @@ export function LiveWorkspace({
   useEffect(() => {
     if (state.stage === 'recording' && streamRef.current && !captureRef.current) {
       videoEndedSecRef.current = null;
+      recordStartPerfRef.current = state.draft?.start ?? performance.now();
       try {
         const rec = recordCamera(streamRef.current);
         captureRef.current = rec;
+        void rec.started.then(() => {
+          if (captureRef.current === rec) setRecordingVideo(true);
+        }).catch(() => {
+          if (captureRef.current === rec) {
+            captureRef.current = null;
+            setRecordingVideo(false);
+            setCameraState('unavailable');
+          }
+        });
         void rec.stopped.then((res) => {
           if (res.interrupted && captureRef.current === rec) {
+            if (recordStartPerfRef.current !== null) {
+              videoEndedSecRef.current ??= Math.max(0, (performance.now() - recordStartPerfRef.current) / 1000);
+            }
+            setRecordingVideo(false);
             setCameraState('interrupted');
           }
         });
       } catch {
         captureRef.current = null;
+        setRecordingVideo(false);
       }
     }
-  }, [state.stage]);
+  }, [state.stage, state.draft?.start]);
 
   // Finalize trial + recorded video + 3-dimension quality report when entering 'stopping'
   const draft = state.stage === 'stopping' ? state.draft : null;
@@ -355,6 +387,8 @@ export function LiveWorkspace({
         try { recorded = await captureRef.current.stop(); } catch { /* ignore */ }
         captureRef.current = null;
       }
+      setRecordingVideo(false);
+      recordStartPerfRef.current = null;
       const events = demoEvents(draft.duration, draft.duration);
       const sig = demoSignal(0, Math.max(1000, draft.duration), draft.gaps, draft.calibrated, true);
       const quality = evaluateMovementQuality({
@@ -374,9 +408,13 @@ export function LiveWorkspace({
         note: archiveCopy.home === '首页' ? '实时采集标记' : 'Live capture marker',
         createdAt: Date.now(),
       }));
+      const durationSec = draft.duration / 1000;
+      const actualVideoSec = recorded.blob
+        ? Math.max(0, Math.min(videoEndedSecRef.current ?? durationSec, durationSec))
+        : 0;
       onCompleteCapture(draft, {
         video: recorded.blob,
-        videoTime: recorded.blob ? draft.duration / 1000 : 0,
+        videoTime: actualVideoSec,
         videoState: recorded.interrupted ? 'interrupted' : recorded.blob ? 'recorded' : 'none',
         quality,
         limbRole,
@@ -387,7 +425,7 @@ export function LiveWorkspace({
   }, [draft, onCompleteCapture, subject, limbRole, archiveCopy.home]);
 
   const controls = liveControls(state);
-  const moving = ['preview', 'calibrating', 'recording', 'reconnecting'].includes(state.stage) && state.connectedAt !== null;
+  const moving = isActivePage && ['preview', 'calibrating', 'recording', 'reconnecting'].includes(state.stage) && state.connectedAt !== null;
   useEffect(() => {
     if (!moving) return;
     const timer = window.setInterval(() => setNow(performance.now()), 50);
@@ -418,7 +456,7 @@ export function LiveWorkspace({
   const isZh = archiveCopy.home === '首页';
   const limbBadge = `${limbRole === 'healthy' ? archiveCopy.healthyTag : archiveCopy.pareticTag} · ${recordedSide === 'left' ? archiveCopy.leftArm : archiveCopy.rightArm}`;
 
-  const videoStatus: VideoStatus = state.stage === 'recording' && cameraStream
+  const videoStatus: VideoStatus = state.stage === 'recording' && recordingVideo && cameraStream
     ? 'recording'
     : cameraState === 'ready'
       ? 'ready'
@@ -497,9 +535,9 @@ export function LiveWorkspace({
         {state.stage === 'recording' && <button type="button" className="button toolbar-sub-btn"
           onClick={() => send({ type: 'mark', now: performance.now() })}><Flag size={14} />{t.mark}</button>}
         {state.stage === 'reconnecting' && <>
-          <button type="button" className="button toolbar-sub-btn" onClick={() => setPanel(true)}>{t.wait}</button>
-          {state.transport === 'ble' && <button type="button" className="button toolbar-sub-btn"
-            onClick={() => send({ type: 'health', value: 'dual', now: performance.now() })}>{t.reconnect}</button>}
+          <button type="button" className="button toolbar-sub-btn" onClick={() => setPanel(true)}>{t.devicePanel}</button>
+          <button type="button" className="button toolbar-sub-btn"
+            onClick={() => send({ type: 'health', value: 'dual', now: performance.now() })}>{t.reconnect}</button>
         </>}
         {state.stage === 'idle' && <div className="flow-segment" role="group" aria-label={t.devicePanel}>
           {(['usb', 'ble'] as const).map((link) => <button type="button" key={link} aria-pressed={state.transport === link}
@@ -517,14 +555,20 @@ export function LiveWorkspace({
       </div>
     </header>
 
-    {panel && <DevicePanel {...{ t, pose, state, send }} close={() => setPanel(false)} />}
+    {panel && <DevicePanel {...{ t, pose, state, send }} close={() => {
+      setPanel(false);
+      if (state.stage === 'connecting' && !state.opening) send({ type: 'cancel' });
+    }} />}
 
-    {(state.stage === 'calibrating' || state.stage === 'error' || state.stage === 'reconnecting' || partial) && <div className="flow-inline-banner">
+    {(state.stage === 'calibrating' || state.stage === 'error' || state.stage === 'reconnecting' || (state.stage === 'preview' && state.calibrationNote === 'interrupted') || partial) && <div className="flow-inline-banner">
       {state.stage === 'calibrating' && <div className="glass glass--static flow-calibration" role="status">
         <b>{Math.ceil(remaining / 1000)} s</b>
         <span>{state.calibrationNote === 'motion' ? t.motion : t.stationary}</span>
         <progress aria-label={t.calibrating} max={calibrationMs} value={calibrationMs - remaining} />
       </div>}
+      {state.stage === 'preview' && state.calibrationNote === 'interrupted' && (
+        <span className="flow-device-warning" role="status">{t.interrupted}</span>
+      )}
       {state.stage === 'reconnecting' && <span className="flow-device-warning" role="status">
         {t.linkDown} · {t.reconnecting} ({clockText(now - (state.droppedAt ?? now))})
       </span>}
@@ -547,8 +591,8 @@ export function LiveWorkspace({
           markers={state.draft?.markers ?? noMarkers}
           videoPreview={cameraStream}
           videoStatus={videoStatus}
-          onOpenCamera={cameraStream ? undefined : () => { void openCameraPreview(); }}
-          onCloseCamera={cameraStream && state.stage !== 'recording' ? closeCamera : undefined}
+          onOpenCamera={cameraStream || state.stage === 'recording' || state.stage === 'reconnecting' ? undefined : () => { void openCameraPreview(); }}
+          onCloseCamera={cameraStream && state.stage !== 'recording' && state.stage !== 'reconnecting' ? closeCamera : undefined}
         />}
 
     {state.confirm && <Confirm title={state.confirm === 'imu' ? t.confirmImu : t.confirmEmg} detail={t.confirmHint}

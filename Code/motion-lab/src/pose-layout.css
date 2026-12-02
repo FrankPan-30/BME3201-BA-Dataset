@@ -48,6 +48,11 @@
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
 }
+.pose-more-menu--portal {
+  position: fixed;
+  right: auto;
+  z-index: 120;
+}
 .pose-more-limb {
   display: flex;
   align-items: center;
@@ -230,14 +235,16 @@
 @container signal-panel (max-width: 720px) {
   .pose-signal-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .pose-signal-grid .signal-pane-switch { display: inline-flex; }
-  .pose-signal-grid .pose-column-heading { display: none; }
-  .pose-signal-grid .pose-panel { grid-area: 2 / 1; min-height: 0; }
+  .pose-signal-grid[data-pane="waves"] .pose-column-heading { display: none; }
+  .pose-signal-grid[data-pane="pose"] .ba-wave-heading { flex-wrap: wrap; }
+  .pose-signal-grid[data-pane="pose"] .pose-column-heading { grid-area: auto; grid-column: 1; }
+  .pose-signal-grid .pose-panel { grid-area: auto; grid-column: 1; min-height: 0; }
   .pose-signal-grid[data-pane="waves"] .pose-panel,
   .pose-signal-grid[data-pane="pose"] .ba-signal-content { display: none; }
 }
 
 /* Interactive Timeline Annotation Pins on EMG Plot */
-.annotation-pin {
+button.annotation-pin {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -246,10 +253,11 @@
   padding: 0;
   border: 0;
   background: transparent;
-  z-index: 6;
+  overflow: visible;
+  z-index: 8;
   cursor: pointer;
 }
-.annotation-pin i {
+button.annotation-pin i {
   position: absolute;
   top: 6px;
   bottom: 0;
@@ -260,7 +268,7 @@
   opacity: 0.90;
   transition: transform 140ms var(--ease), opacity 140ms var(--ease);
 }
-.annotation-pin::before {
+button.annotation-pin::before {
   content: "";
   position: absolute;
   top: 3px;
@@ -272,31 +280,52 @@
   border: 2px solid #FFFFFF;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
 }
-.annotation-pin[data-tag="custom"] i, .annotation-pin[data-tag="custom"]::before { background: #2B8CBE; }
-.annotation-pin[data-tag="elbow_deficit"] i, .annotation-pin[data-tag="elbow_deficit"]::before { background: #7E57C2; }
-.annotation-pin:hover i { transform: scaleX(1.6); opacity: 1; }
+button.annotation-pin[data-tag="custom"] i, button.annotation-pin[data-tag="custom"]::before { background: #2B8CBE; }
+button.annotation-pin[data-tag="elbow_deficit"] i, button.annotation-pin[data-tag="elbow_deficit"]::before { background: #7E57C2; }
+button.annotation-pin:hover i { transform: scaleX(1.6); opacity: 1; }
+button.annotation-pin:hover,
+button.annotation-pin:focus-visible { z-index: 18; }
 .annotation-bubble {
   position: absolute;
-  top: 12px;
+  top: 24px;
   left: 50%;
   transform: translateX(-50%) translateY(-4px);
-  padding: 3px 8px;
-  border-radius: var(--r-pill);
-  background: rgba(22, 24, 31, 0.92);
+  padding: 5px 10px;
+  border-radius: var(--r-md);
+  background: rgba(22, 24, 31, 0.94);
   color: #FFFFFF;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
-  white-space: nowrap;
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.38;
+  text-align: left;
+  white-space: normal;
+  word-break: break-word;
+  min-width: 150px;
+  max-width: 260px;
+  width: max-content;
   pointer-events: none;
   opacity: 0;
+  z-index: 20;
   transition: opacity 140ms var(--ease), transform 140ms var(--ease);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.24);
 }
-.annotation-pin:hover .annotation-bubble,
-.annotation-pin:focus-visible .annotation-bubble {
+button.annotation-pin[data-edge="start"] .annotation-bubble {
+  left: 0;
+  transform: translateX(0) translateY(-4px);
+}
+button.annotation-pin[data-edge="end"] .annotation-bubble {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(-4px);
+}
+button.annotation-pin:hover .annotation-bubble,
+button.annotation-pin:focus-visible .annotation-bubble {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+button.annotation-pin[data-edge="start"]:hover .annotation-bubble,
+button.annotation-pin[data-edge="start"]:focus-visible .annotation-bubble,
+button.annotation-pin[data-edge="end"]:hover .annotation-bubble,
+button.annotation-pin[data-edge="end"]:focus-visible .annotation-bubble {
+  transform: translateX(0) translateY(0);
 }

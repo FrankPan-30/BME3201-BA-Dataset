@@ -26,9 +26,24 @@ const navigation = [
 ] as const;
 type Page = typeof navigation[number]['page'] | 'review' | 'compare';
 const examples: ArchiveEntry[] = baRecords.map((record) => ({ kind: 'example', id: 'dataset:' + record.id, record }));
+const dismissedShowcaseKey = 'motion-lab-dismissed-showcase';
 
 function readPreference(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function readDismissedShowcase(): Set<string> {
+  try {
+    const raw = localStorage.getItem(dismissedShowcaseKey);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? new Set(parsed.filter((x): x is string => typeof x === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeDismissedShowcase(ids: ReadonlySet<string>) {
+  try { localStorage.setItem(dismissedShowcaseKey, JSON.stringify([...ids])); } catch { /* ignore */ }
 }
 
 function Languages({ language, change, compact = false }: { language: Lang; change: (value: Lang) => void; compact?: boolean }) {
@@ -57,13 +72,19 @@ export function App() {
   const [language, setLanguage] = useState<Lang>(() => readPreference('motion-lab-lang') === 'en' ? 'en' : 'zh');
   const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 1280 : true);
   const [page, setPage] = useState<Page>('home');
-  const [showcaseTrials, setShowcaseTrials] = useState<Trial[]>(() => buildRehabShowcaseTrials());
+  const [dismissedShowcase, setDismissedShowcase] = useState<Set<string>>(readDismissedShowcase);
+  const [showcaseTrials, setShowcaseTrials] = useState<Trial[]>(() => {
+    const dismissed = readDismissedShowcase();
+    return buildRehabShowcaseTrials().filter((s) => !dismissed.has(s.id));
+  });
   const [storedRecords, setStoredRecords] = useState<Trial[]>([]);
   const [subjects, setSubjects] = useState(readSubjects);
   const [active, setActive] = useState(() => readPreference(activeSubjectKey) ?? rehabDemoSubjectId);
   const [limbRole, setLimbRole] = useState<LimbRole>('paretic');
   const [folder, setFolder] = useState<string | null>(null);
   const [selectionMode, setSelectionMode] = useState(false);
+  const [selectReturnPage, setSelectReturnPage] = useState<'home' | 'live'>('home');
+  const [reviewReturnPage, setReviewReturnPage] = useState<'archive' | 'compare'>('archive');
   const [entryId, setEntryId] = useState<string | null>(null);
   const [comparePair, setComparePair] = useState<[string, string] | null>(null);
   const [readError, setReadError] = useState(false);
@@ -86,18 +107,24 @@ export function App() {
 
   const records = useMemo(() => {
     const byShowcaseId = new Map(showcaseTrials.map((s) => [s.id, s]));
-    const normalizedStored = storedRecords.map((r) => {
-      const showcase = byShowcaseId.get(r.id);
-      if (!showcase) return r;
-      const ret = r.quality?.phaseSeconds?.RETURN;
-      if ((ret === null || ret === 0) && showcase.quality && r.quality) {
-        return { ...r, quality: { ...r.quality, phaseSeconds: showcase.quality.phaseSeconds } };
-      }
-      return r;
-    });
+    const normalizedStored = storedRecords
+      .filter((r) => !dismissedShowcase.has(r.id))
+      .map((r) => {
+        const showcase = byShowcaseId.get(r.id);
+        if (!showcase) return r;
+        let next = r;
+        if (showcase.ba && next.ba?.record.id !== showcase.ba.record.id) {
+          next = { ...next, ba: showcase.ba };
+        }
+        const ret = next.quality?.phaseSeconds?.RETURN;
+        if ((ret === null || ret === 0) && showcase.quality && next.quality) {
+          next = { ...next, quality: { ...next.quality, phaseSeconds: showcase.quality.phaseSeconds } };
+        }
+        return next;
+      });
     const ids = new Set(normalizedStored.map((r) => r.id));
     return [...normalizedStored, ...showcaseTrials.filter((s) => !ids.has(s.id))].sort((a, b) => b.started - a.started);
-  }, [storedRecords, showcaseTrials]);
+  }, [storedRecords, showcaseTrials, dismissedShowcase]);
 
   const subject = subjects.find((row) => row.id === active);
   const subjectId = subject?.id;
@@ -203,7 +230,7 @@ export function App() {
     function onPointerDown(e: PointerEvent) {
       if (locked || e.button !== 0 || !e.isPrimary) return;
       const target = e.target as HTMLElement | null;
-      if (!target || target.closest('button, input, select, textarea, dialog, a, [role="slider"]')) return;
+      if (!target || target.closest('button, input, select, textarea, dialog, a, [role="slider"], canvas, .motion-home-stage')) return;
       if (page === 'home') {
         drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, mode: '' };
       } else if (page === 'live' && target.closest('.toolbar')) {
@@ -246,7 +273,7 @@ export function App() {
     function onWheel(e: WheelEvent) {
       if (locked) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('dialog, .archive-record-list, select')) return;
+      if (target?.closest('dialog, .archive-record-list, select, canvas, .motion-home-stage')) return;
       const now = performance.now();
       if (now - wheelAccum.current.last > 180) wheelAccum.current.dist = 0;
       wheelAccum.current.last = now;
@@ -281,13 +308,29 @@ export function App() {
     setSubjects(update);
   }
 
+  function deleteSubject(id: string) {
+    const update = subjects.filter((row) => row.id !== id);
+    try { localStorage.setItem(subjectStorageKey, JSON.stringify(update)); }
+    catch { return archive.subjectError; }
+    setSubjects(update);
+    setFolder(null);
+    if (active === id) {
+      const fallback = update[0]?.id ?? '';
+      setActive(fallback);
+      try {
+        if (fallback) localStorage.setItem(activeSubjectKey, fallback);
+        else localStorage.removeItem(activeSubjectKey);
+      } catch { /* ignore */ }
+    }
+  }
+
   function selectSubject(id: string) {
     setActive(id);
     setLimbRole('paretic');
     try { localStorage.setItem(activeSubjectKey, id); } catch { /* Retain session selection. */ }
     if (selectionMode) {
       setSelectionMode(false);
-      setPage('live');
+      setPage(selectReturnPage);
     }
   }
 
@@ -307,20 +350,27 @@ export function App() {
     }
   }
 
-  function open(entry: ArchiveEntry) {
+  function open(entry: ArchiveEntry, fromPage: 'archive' | 'compare' = 'archive') {
     const owner = entry.kind === 'trial' ? entry.trial.subjectId : undefined;
     setFolder(entry.kind === 'example' ? exampleFolder : subjects.some((row) => row.id === owner) ? owner! : unassignedFolder);
     setEntryId(entry.id);
+    setReviewReturnPage(fromPage);
     setPage('review');
   }
 
   async function discard(id: string) {
-    if (showcaseTrials.some((s) => s.id === id)) {
+    const isShowcase = showcaseTrials.some((s) => s.id === id);
+    if (isShowcase) {
+      const nextDismissed = new Set(dismissedShowcase);
+      nextDismissed.add(id);
+      setDismissedShowcase(nextDismissed);
+      writeDismissedShowcase(nextDismissed);
       setShowcaseTrials((cur) => cur.filter((s) => s.id !== id));
-    } else {
-      if (!failedSaves.has(id)) await deleteTrial(id);
-      setStoredRecords((current) => current.filter((row) => row.id !== id));
     }
+    if (!failedSaves.has(id)) {
+      await deleteTrial(id);
+    }
+    setStoredRecords((current) => current.filter((row) => row.id !== id));
     if (justFinished?.id === id) send({ type: 'discard' });
     setPage('archive');
   }
@@ -345,14 +395,40 @@ export function App() {
   </div>;
 
   const recording = state.stage === 'recording' || state.stage === 'reconnecting';
+  const cmpTrialA = page === 'compare' && comparePair ? records.find((r) => r.id === comparePair[0]) : undefined;
+  const cmpTrialB = page === 'compare' && comparePair ? records.find((r) => r.id === comparePair[1]) : undefined;
+
+  useEffect(() => {
+    if (!recording && state.stage !== 'stopping') return;
+    const onUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, [recording, state.stage]);
+
+  useEffect(() => {
+    if (page === 'compare' && (!comparePair || !cmpTrialA || !cmpTrialB)) {
+      setPage('archive');
+    }
+  }, [page, comparePair, cmpTrialA, cmpTrialB]);
+
   const routeTitles = { home: archive.home, live: t.online, archive: archive.archive };
   const isStage = page === 'home' || page === 'archive';
   const curtainTranslate = dragOffsetPx !== null ? `${dragOffsetPx}px` : (isStage ? '0%' : '-102%');
   const pulling = dragOffsetPx !== null;
 
   const stageHeader = <header className="motion-stage-nav">
-    {page === 'archive' && <button type="button" className="button motion-stage-back" onClick={() => nav('home')}>
-      <ArrowLeft size={15} />{archive.home}
+    {page === 'archive' && <button type="button" className="button motion-stage-back" onClick={() => {
+      if (selectionMode) {
+        setSelectionMode(false);
+        setPage(selectReturnPage);
+      } else {
+        nav('home');
+      }
+    }}>
+      <ArrowLeft size={15} />{selectionMode && selectReturnPage === 'live' ? archive.returnLive : archive.home}
     </button>}
     <Languages language={language} change={setLanguage} />
     {page === 'home' && <button type="button" className="motion-archive-toggle"
@@ -377,11 +453,11 @@ export function App() {
       <main className="motion-stage" data-stage-page={page}>
         {page === 'archive'
           ? <ArchiveDesk copy={archive} lang={language} subjects={subjects} entries={entries} allTrials={records} active={active} folder={folder}
-              setFolder={setFolder} setActive={selectSubject} selectMode={selectionMode} saveSubject={saveSubject} open={open}
+              setFolder={setFolder} setActive={selectSubject} selectMode={selectionMode} saveSubject={saveSubject} deleteSubject={deleteSubject} open={open}
               onCompare={openCompare} onStripVideo={handleStripVideo} onClearAllVideos={handleClearAllVideos}
               header={stageHeader} selectedId={entryId} />
           : <MotionHome copy={archive} subject={subject} enter={() => nav('live')} header={stageHeader}
-              choose={() => { setFolder(null); setSelectionMode(true); setPage('archive'); }} />}
+              choose={() => { setFolder(null); setSelectReturnPage('home'); setSelectionMode(true); setPage('archive'); }} />}
         {page === 'archive' && readError && <div className="storage-error archive-storage-error" role="alert">
           {copy.readError}<button className="button" onClick={() => void load()}>{copy.retry}</button>
         </div>}
@@ -416,21 +492,18 @@ export function App() {
         <div className="app-main">
           <main className="workspace">
             {saveWarning}
-            {page === 'compare' && comparePair && (() => {
-              const trialA = records.find((r) => r.id === comparePair[0]);
-              const trialB = records.find((r) => r.id === comparePair[1]);
-              if (!trialA || !trialB) return null;
-              const cmpSub = subjects.find((s) => s.id === trialA.subjectId) ?? subjects.find((s) => s.id === trialB.subjectId) ?? subject;
+            {page === 'compare' && cmpTrialA && cmpTrialB && (() => {
+              const cmpSub = subjects.find((s) => s.id === cmpTrialA.subjectId) ?? subjects.find((s) => s.id === cmpTrialB.subjectId) ?? subject;
               return <CompareWorkspace
-                trialA={trialA}
-                trialB={trialB}
+                trialA={cmpTrialA}
+                trialB={cmpTrialB}
                 subject={cmpSub}
                 lang={language}
                 labels={copy}
                 copy={archive}
                 onBack={() => setPage('archive')}
                 onSwap={() => setComparePair((cur) => cur ? [cur[1], cur[0]] : null)}
-                onOpenTrial={(trial) => open({ kind: 'trial', id: trial.id, trial })}
+                onOpenTrial={(trial) => open({ kind: 'trial', id: trial.id, trial }, 'compare')}
               />;
             })()}
             {page === 'review' && selected ? (
@@ -445,7 +518,8 @@ export function App() {
                 lang={language}
                 poseRecords={poseRecords}
                 attachPose={attach}
-                back={() => setPage('archive')}
+                back={() => setPage(reviewReturnPage)}
+                backLabel={reviewReturnPage === 'compare' ? archive.backCompare : archive.back}
                 next={justFinished?.id === selected.id ? () => { send({ type: 'new' }); nav('live'); } : undefined}
                 persist={persist}
                 discard={discard}
@@ -461,12 +535,13 @@ export function App() {
                 limbRole={limbRole}
                 onLimbRoleChange={setLimbRole}
                 subjectDayTrial={subjectDayTrial}
-                onChooseSubject={() => { setFolder(null); setSelectionMode(true); setPage('archive'); }}
+                onChooseSubject={() => { setFolder(null); setSelectReturnPage('live'); setSelectionMode(true); setPage('archive'); }}
                 state={state}
                 send={send}
                 onCompleteCapture={handleCompleteCapture}
                 openTrial={() => justFinished && open({ kind: 'trial', id: justFinished.id, trial: justFinished })}
                 archiveNote={justFinished && failedSaves.has(justFinished.id) ? archive.saveError : t.archiveHint}
+                isActivePage={page === 'live'}
               />
             ) : null}
           </main>

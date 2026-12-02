@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Check, MessageSquarePlus, Trash2, X } from 'lucide-react';
-import type { AnnotationTag, TrialAnnotation } from '../model';
-import type { Lang } from '../text';
+import { useEffect, useRef, useState } from 'react';
+import { Check, MessageSquarePlus, RotateCcw, Trash2, X } from 'lucide-react';
+import type { AnnotationTag, Answer, Outcome, TrialAnnotation } from '../model';
+import type { Lang, Labels } from '../text';
 import { annotationTagLabels, type ArchiveText } from './archive';
 
 const quickTags: readonly AnnotationTag[] = [
@@ -12,6 +12,9 @@ const quickTags: readonly AnnotationTag[] = [
   'fatigue_tremor',
 ];
 
+const outcomeKeys = ['success', 'drop', 'assist'] as const;
+const outcomeAnswers: readonly Answer[] = ['yes', 'no', 'unknown'];
+
 export function ClinicalNotesDrawer({
   open,
   onClose,
@@ -19,12 +22,16 @@ export function ClinicalNotesDrawer({
   annotations,
   clinicalNote,
   prescription,
+  outcome,
   reviewed,
   canSave,
   saving,
+  saveError,
   lang,
+  labels,
   copy,
   onSeek,
+  onDirtyChange,
   onSaveAll,
 }: {
   open: boolean;
@@ -33,29 +40,55 @@ export function ClinicalNotesDrawer({
   annotations: readonly TrialAnnotation[];
   clinicalNote: string;
   prescription: string;
+  outcome: Outcome;
   reviewed: boolean;
   canSave: boolean;
   saving: boolean;
+  saveError?: string;
   lang: Lang;
+  labels: Labels;
   copy: ArchiveText;
   onSeek: (atMs: number) => void;
+  onDirtyChange?: (dirty: boolean) => void;
   onSaveAll: (next: {
     annotations: TrialAnnotation[];
     clinicalNote: string;
     prescription: string;
-    markReviewed?: boolean;
-  }) => Promise<void> | void;
+    outcome: Outcome;
+    reviewed: boolean;
+  }) => Promise<boolean>;
 }) {
   const [selectedTag, setSelectedTag] = useState<AnnotationTag>('shrug');
   const [draftNote, setDraftNote] = useState('');
   const [noteText, setNoteText] = useState(clinicalNote);
   const [rxText, setRxText] = useState(prescription);
+  const [outcomeDraft, setOutcomeDraft] = useState<Outcome>(outcome);
   const [savedNotice, setSavedNotice] = useState(false);
+  const savedTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     setNoteText(clinicalNote);
     setRxText(prescription);
   }, [clinicalNote, prescription]);
+
+  useEffect(() => {
+    setOutcomeDraft(outcome);
+  }, [outcome]);
+
+  useEffect(() => () => {
+    if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+  }, []);
+
+  const dirtyNotes =
+    noteText !== clinicalNote ||
+    rxText !== prescription ||
+    outcomeDraft.success !== outcome.success ||
+    outcomeDraft.drop !== outcome.drop ||
+    outcomeDraft.assist !== outcome.assist;
+
+  useEffect(() => {
+    onDirtyChange?.(dirtyNotes);
+  }, [dirtyNotes, onDirtyChange]);
 
   useEffect(() => {
     if (!open) return;
@@ -70,9 +103,15 @@ export function ClinicalNotesDrawer({
 
   const tagLabels = annotationTagLabels[lang];
   const sorted = [...annotations].sort((a, b) => a.atMs - b.atMs);
-  const dirtyNotes = noteText !== clinicalNote || rxText !== prescription;
+
+  function flashSaved() {
+    setSavedNotice(true);
+    if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = window.setTimeout(() => setSavedNotice(false), 2000);
+  }
 
   async function addMarker() {
+    if (!canSave || saving) return;
     const ann: TrialAnnotation = {
       id: `ann-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
       atMs: Math.max(0, Math.round(positionMs)),
@@ -81,30 +120,45 @@ export function ClinicalNotesDrawer({
       createdAt: Date.now(),
     };
     const nextList = [...annotations, ann].sort((a, b) => a.atMs - b.atMs);
-    setDraftNote('');
-    await onSaveAll({ annotations: nextList, clinicalNote: noteText, prescription: rxText });
-    setSavedNotice(true);
-    window.setTimeout(() => setSavedNotice(false), 1800);
+    const ok = await onSaveAll({
+      annotations: nextList,
+      clinicalNote,
+      prescription,
+      outcome,
+      reviewed,
+    });
+    if (ok) {
+      setDraftNote('');
+      flashSaved();
+    }
   }
 
   async function removeMarker(id: string) {
+    if (!canSave || saving) return;
     const nextList = annotations.filter((a) => a.id !== id);
-    await onSaveAll({ annotations: nextList, clinicalNote: noteText, prescription: rxText });
+    const ok = await onSaveAll({
+      annotations: nextList,
+      clinicalNote,
+      prescription,
+      outcome,
+      reviewed,
+    });
+    if (ok) flashSaved();
   }
 
-  async function commitNotes(markReviewed?: boolean) {
-    await onSaveAll({
+  async function commitNotes(nextReviewed: boolean) {
+    if (!canSave || saving) return;
+    const ok = await onSaveAll({
       annotations: [...annotations],
       clinicalNote: noteText,
       prescription: rxText,
-      markReviewed,
+      outcome: outcomeDraft,
+      reviewed: nextReviewed,
     });
-    setSavedNotice(true);
-    window.setTimeout(() => setSavedNotice(false), 1800);
+    if (ok) flashSaved();
   }
 
-  return <>
-    <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
+  return (
     <aside className="glass clinical-drawer" role="dialog" aria-modal="false" aria-label={copy.annotationsTitle}>
       <header className="clinical-drawer-head">
         <div className="clinical-drawer-title">
@@ -139,7 +193,7 @@ export function ClinicalNotesDrawer({
             <input
               type="text"
               value={draftNote}
-              maxLength={80}
+              maxLength={120}
               placeholder={copy.notePlaceholder}
               onChange={(event) => setDraftNote(event.target.value)}
               onKeyDown={(event) => {
@@ -160,25 +214,60 @@ export function ClinicalNotesDrawer({
             <p className="drawer-empty">{copy.noAnnotations}</p>
           ) : (
             <ul>
-              {sorted.map((ann) => (
-                <li key={ann.id} className="well drawer-ann-item">
-                  <button type="button" className="drawer-ann-jump" onClick={() => onSeek(ann.atMs)}>
-                    <span className="drawer-ann-time">{(ann.atMs / 1000).toFixed(2)} s</span>
-                    <span className="drawer-ann-tag" data-tag={ann.tag}>{tagLabels[ann.tag]}</span>
-                    <span className="drawer-ann-text">{ann.note || tagLabels[ann.tag]}</span>
-                  </button>
-                  {canSave && <button
-                    type="button"
-                    className="icon-button drawer-ann-del"
-                    aria-label="Delete"
-                    onClick={() => void removeMarker(ann.id)}
-                  >
-                    <Trash2 size={13} />
-                  </button>}
-                </li>
-              ))}
+              {sorted.map((ann) => {
+                const fullText = ann.note || tagLabels[ann.tag];
+                return (
+                  <li key={ann.id} className="well drawer-ann-item">
+                    <button type="button" className="drawer-ann-jump" title={fullText} onClick={() => onSeek(ann.atMs)}>
+                      <span className="drawer-ann-meta">
+                        <span className="drawer-ann-time">{(ann.atMs / 1000).toFixed(2)} s</span>
+                        <span className="drawer-ann-tag" data-tag={ann.tag}>{tagLabels[ann.tag]}</span>
+                      </span>
+                      <span className="drawer-ann-text">{fullText}</span>
+                    </button>
+                    {canSave && (
+                      <button
+                        type="button"
+                        className="icon-button drawer-ann-del"
+                        disabled={saving}
+                        aria-label="Delete"
+                        onClick={() => void removeMarker(ann.id)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
+        </section>
+
+        <section className="well drawer-section drawer-outcome-box">
+          <div className="drawer-section-head">
+            <span>{labels.outcome}</span>
+            <small className="drawer-outcome-sub">{labels.manual}</small>
+          </div>
+          <div className="drawer-outcome-grid">
+            {outcomeKeys.map((key) => (
+              <div key={key} className="drawer-outcome-row">
+                <span>{labels[key]}</span>
+                <div className="flow-segment drawer-outcome-seg" role="group" aria-label={labels[key]}>
+                  {outcomeAnswers.map((ans) => (
+                    <button
+                      key={ans}
+                      type="button"
+                      disabled={!canSave || saving}
+                      aria-pressed={outcomeDraft[key] === ans}
+                      onClick={() => setOutcomeDraft((cur) => ({ ...cur, [key]: ans }))}
+                    >
+                      {labels[ans]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="well drawer-section drawer-notes-box">
@@ -205,25 +294,38 @@ export function ClinicalNotesDrawer({
         </section>
       </div>
 
+      {saveError && <p className="drawer-save-error" role="alert">{saveError}</p>}
+
       <footer className="clinical-drawer-foot">
-        {savedNotice && <span className="drawer-saved-pill"><Check size={13} />{copy.notesSaved}</span>}
+        {savedNotice && !saveError && <span className="drawer-saved-pill"><Check size={13} />{copy.notesSaved}</span>}
         <button
           type="button"
           className="button"
           disabled={!canSave || saving || !dirtyNotes}
-          onClick={() => void commitNotes(false)}
+          onClick={() => void commitNotes(reviewed)}
         >
           {copy.saveNotes}
         </button>
-        {!reviewed && <button
-          type="button"
-          className="button btn-primary"
-          disabled={!canSave || saving}
-          onClick={() => void commitNotes(true)}
-        >
-          <Check size={14} />{copy.saveAndReview}
-        </button>}
+        {reviewed ? (
+          <button
+            type="button"
+            className="button"
+            disabled={!canSave || saving}
+            onClick={() => void commitNotes(false)}
+          >
+            <RotateCcw size={13} />{copy.unmarkReviewed}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="button btn-primary"
+            disabled={!canSave || saving}
+            onClick={() => void commitNotes(true)}
+          >
+            <Check size={14} />{copy.saveAndReview}
+          </button>
+        )}
       </footer>
     </aside>
-  </>;
+  );
 }

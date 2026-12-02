@@ -35,7 +35,24 @@ const st09: BaSignal = {
 };
 
 export function baSignal(id: string | null, trialId: string) {
-  return id === st09.id && trialId === st09.trialId ? st09 : null;
+  return id === st09.id && (trialId === st09.trialId || trialId.startsWith('rehab-')) ? st09 : null;
+}
+
+/** Fast O(N) time-domain RMS without DFT or envelope allocation for real-time assessment. */
+export function baSignalRms(signal: BaSignal | null, channel: BaChannel, startMs: number, endMs: number): number | null {
+  const wave = signal?.values[channel];
+  if (!signal || !wave || endMs <= startMs) return null;
+  const first = Math.max(0, Math.ceil((startMs - signal.originMs) * signal.rate / 1000 - 1e-8));
+  const last = Math.min(wave.length, Math.ceil((endMs - signal.originMs) * signal.rate / 1000 - 1e-8));
+  let finite = 0;
+  let squares = 0;
+  for (let i = first; i < last; i++) {
+    const sample = wave[i];
+    if (!Number.isFinite(sample)) continue;
+    finite++;
+    squares += sample * sample;
+  }
+  return finite > 0 ? Math.sqrt(squares / finite) : null;
 }
 
 export function rmsEnvelope(samples: Float64Array, rate: number) {

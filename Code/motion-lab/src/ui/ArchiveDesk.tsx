@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode } from 'react';
-import { ArrowLeftRight, ArrowUpRight, Calendar, HardDrive, MessageSquareText, Plus, TrendingUp, Video } from 'lucide-react';
+import { ArrowLeftRight, ArrowUpRight, HardDrive, MessageSquareText, Plus, Trash2, TrendingUp, Video, X } from 'lucide-react';
 import { evaluateMovementQuality, trialQuality, type QualityReport } from '../assessment';
 import { createBaEvents } from '../ba';
 import { baSignal } from '../baSignal';
@@ -10,6 +10,7 @@ import {
   exampleFolder, formatLocalDateKey, unassignedFolder,
   type ArchiveEntry, type ArchiveSubject, type ArchiveText, type PareticSide, type Sex,
 } from './archive';
+import { ArchiveCalendar, type CalendarDayInfo } from './ArchiveCalendar';
 import { demoRecord } from './demoView';
 import { StorageManagerModal } from './StorageManagerModal';
 
@@ -32,14 +33,16 @@ function Folder({ name, meta, add = false, activeBadge }: { name: string; meta?:
   </>;
 }
 
-function SubjectEditor({ original, copy, dismiss, save }: {
+function SubjectEditor({ original, copy, dismiss, save, onDelete }: {
   original: ArchiveSubject | null; copy: ArchiveText; dismiss: () => void;
   save: (subject: ArchiveSubject) => string | undefined;
+  onDelete?: (id: string) => string | undefined;
 }) {
   const modal = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string>();
   const [sex, setSex] = useState<Sex>(original?.sex ?? 'male');
   const [pareticSide, setPareticSide] = useState<PareticSide>(original?.pareticSide ?? 'right');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => { modal.current?.showModal(); }, []);
 
@@ -107,7 +110,25 @@ function SubjectEditor({ original, copy, dismiss, save }: {
       </label>
 
       {error && <p className="archive-form-error" role="alert">{error}</p>}
+      {confirmDelete && <p className="archive-delete-hint" role="status">{copy.deleteSubjectHint}</p>}
       <div className="dialog-actions">
+        {original && onDelete && (
+          <button
+            type="button"
+            className="button stop-button"
+            onClick={() => {
+              if (!confirmDelete) {
+                setConfirmDelete(true);
+                return;
+              }
+              const problem = onDelete(original.id);
+              if (problem) setError(problem);
+              else dismiss();
+            }}
+          >
+            <Trash2 size={14} />{confirmDelete ? copy.confirmDeleteSubject : copy.deleteSubject}
+          </button>
+        )}
         <button type="button" className="button" onClick={dismiss}>{copy.cancel}</button>
         <button className="button btn-primary" type="submit">{copy.save}</button>
       </div>
@@ -250,11 +271,12 @@ const formatTimeOnly = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minut
 
 type PillState = { y: number; h: number; visible: boolean };
 
-export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, active, setFolder, setActive, saveSubject, open, onCompare, onStripVideo, onClearAllVideos, header, selectMode, selectedId }: {
+export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, active, setFolder, setActive, saveSubject, deleteSubject, open, onCompare, onStripVideo, onClearAllVideos, header, selectMode, selectedId }: {
   copy: ArchiveText; lang: Lang; subjects: ArchiveSubject[]; entries: ArchiveEntry[]; allTrials: readonly Trial[];
   folder: string | null; active: string | null;
   setFolder: (id: string | null) => void; setActive: (id: string) => void;
   saveSubject: (subject: ArchiveSubject, editing: boolean) => string | undefined;
+  deleteSubject?: (id: string) => string | undefined;
   open: (entry: ArchiveEntry) => void;
   onCompare: (idA: string, idB: string) => void;
   onStripVideo: (trial: Trial) => Promise<void>;
@@ -263,6 +285,7 @@ export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, 
 }) {
   const [editor, setEditor] = useState<{ original: ArchiveSubject | null } | null>(null);
   const [dateFilter, setDateFilter] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [comparePick, setComparePick] = useState<string[]>([]);
   const [storageOpen, setStorageOpen] = useState(false);
@@ -332,6 +355,37 @@ export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, 
       }));
   }, [enriched]);
 
+  // Aggregate all dates (paretic + healthy) for accurate calendar search & counts
+  const dateMap = useMemo(() => {
+    const map = new Map<string, { pareticScores: number[]; healthyCount: number; totalCount: number }>();
+    for (const item of enriched) {
+      if (!item.dateKey) continue;
+      const bucket = map.get(item.dateKey) ?? { pareticScores: [], healthyCount: 0, totalCount: 0 };
+      bucket.totalCount++;
+      if (item.entry.kind === 'trial' && item.entry.trial.limbRole === 'healthy') {
+        bucket.healthyCount++;
+      } else {
+        bucket.pareticScores.push(item.quality.total);
+      }
+      map.set(item.dateKey, bucket);
+    }
+    const out = new Map<string, CalendarDayInfo>();
+    for (const [dateKey, b] of map.entries()) {
+      const pareticCount = b.pareticScores.length;
+      const avgScore = pareticCount > 0
+        ? Math.round(b.pareticScores.reduce((sum, v) => sum + v, 0) / pareticCount)
+        : null;
+      out.set(dateKey, {
+        dateKey,
+        totalCount: b.totalCount,
+        pareticCount,
+        healthyCount: b.healthyCount,
+        avgScore,
+      });
+    }
+    return out;
+  }, [enriched]);
+
   const folderTrials = useMemo(
     () => enriched.filter((item): item is { entry: Extract<ArchiveEntry, { kind: 'trial' }>; dateKey: string; quality: QualityReport } => item.entry.kind === 'trial'),
     [enriched],
@@ -362,10 +416,19 @@ export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, 
     if (bounds) fly.current = { id, bounds, opening };
     setPill((current) => ({ ...current, visible: false }));
     setDateFilter(null);
+    setCalendarOpen(false);
     setCompareMode(false);
     setComparePick([]);
     setFanning(opening);
     setFolder(opening ? id : null);
+  }
+
+  function pickLabel(trialId: string | undefined): string {
+    if (!trialId) return '—';
+    const found = folderTrials.find((item) => item.entry.id === trialId);
+    if (!found) return '✓';
+    const num = String(found.entry.trial.subjectTrialNumber ?? found.entry.trial.number).padStart(2, '0');
+    return `${found.dateKey.slice(5)} #${num}`;
   }
 
   function toggleComparePick(trialId: string) {
@@ -414,7 +477,7 @@ export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, 
   }
 
   return <section ref={desk} className="archive-desk" data-subject-open={Boolean(chosen)}
-    onKeyDown={(event) => { if (event.key === 'Escape' && chosen && !editor) returnToSubjects(); }}>
+    onKeyDown={(event) => { if (event.key === 'Escape' && chosen && !editor && !storageOpen && !calendarOpen) returnToSubjects(); }}>
     {header}
     {chosen ? <div className="archive-spread">
       <div className="archive-recordings">
@@ -480,10 +543,21 @@ export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, 
               {copy.quickBilateral}
             </button>}
           </div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <span className="compare-slot-pill">
-              A: {comparePick[0] ? '✓' : '—'} · B: {comparePick[1] ? '✓' : '—'}
+              A: {pickLabel(comparePick[0])} · B: {pickLabel(comparePick[1])}
             </span>
+            {comparePick.length > 0 && (
+              <button
+                type="button"
+                className="icon-button archive-step-btn"
+                title={copy.clearSelection}
+                aria-label={copy.clearSelection}
+                onClick={() => setComparePick([])}
+              >
+                <X size={13} />
+              </button>
+            )}
             <button
               type="button"
               className="button btn-primary"
@@ -496,19 +570,18 @@ export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, 
           </div>
         </div>}
 
-        {daySummaries.length > 1 && <div className="archive-date-pills" role="group" aria-label={copy.allDays}>
-          <button type="button" className="button archive-date-pill" aria-pressed={dateFilter === null}
-            onClick={() => { setPill((p) => ({ ...p, visible: false })); setDateFilter(null); }}>
-            <Calendar size={12} />{copy.allDays} ({inFolder.length})
-          </button>
-          {[...daySummaries].reverse().map((d) => (
-            <button key={d.dateKey} type="button" className="button archive-date-pill"
-              aria-pressed={dateFilter === d.dateKey}
-              onClick={() => { setPill((p) => ({ ...p, visible: false })); setDateFilter(dateFilter === d.dateKey ? null : d.dateKey); }}>
-              {d.dateKey} · {d.score}{lang === 'zh' ? '分' : 'pt'} ({d.count})
-            </button>
-          ))}
-        </div>}
+        {dateMap.size > 0 && (
+          <ArchiveCalendar
+            dateMap={dateMap}
+            totalCount={inFolder.length}
+            selectedDate={dateFilter}
+            onSelectDate={(dk) => { setPill((p) => ({ ...p, visible: false })); setDateFilter(dk); }}
+            open={calendarOpen}
+            onOpenChange={setCalendarOpen}
+            lang={lang}
+            copy={copy}
+          />
+        )}
 
         <div className="archive-record-viewport">
           <ul ref={listRef} className={'archive-record-list' + (fanning ? ' is-fanning' : '')}
@@ -609,11 +682,13 @@ export function ArchiveDesk({ copy, lang, subjects, entries, allTrials, folder, 
         <path d="M0,.51 Q0,.38 .09,.38 H.34 C.42,.38 .44,.51 .52,.51 H.91 Q1,.51 1,.64 V.88 Q1,1 .91,1 H.09 Q0,1 0,.88Z" />
       </clipPath>
     </defs></svg>
-    {editor && <SubjectEditor original={editor.original} copy={copy} dismiss={() => setEditor(null)} save={(subject) => {
-      const problem = saveSubject(subject, Boolean(editor.original));
-      if (!problem && selectMode) setActive(subject.id);
-      return problem;
-    }} />}
+    {editor && <SubjectEditor original={editor.original} copy={copy} dismiss={() => setEditor(null)}
+      onDelete={deleteSubject}
+      save={(subject) => {
+        const problem = saveSubject(subject, Boolean(editor.original));
+        if (!problem && selectMode) setActive(subject.id);
+        return problem;
+      }} />}
     <StorageManagerModal
       open={storageOpen}
       onClose={() => setStorageOpen(false)}
