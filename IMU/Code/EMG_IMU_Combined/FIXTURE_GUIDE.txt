@@ -1,0 +1,60 @@
+Updated interface: Live signals / Desk test / Body test.
+See THREE_PAGE_TEST_GUIDE.txt for the current complete procedure.
+Switching Desk/Body starts a new test and clears the reference; save first.
+
+BME3201 desktop fixture test (real IMUs, simulated body segments)
+2026-12-02
+
+Launch matlab/Start_Fixture_Test.cmd. The dashboard constructor now loads
+results/sensor_calibration.json automatically, including when constructed
+directly from VS Code. Confirm Gyro 3/3 and Accel 3/3. These parameters are
+the actual completed 2026-11-30 calibration; no validity flags are fabricated.
+Body reference is intentionally not restored after restarting.
+
+Fixture setup
+IMU 1 represents the sternum, IMU 2 the upper arm, IMU 3 the forearm.
+For this fixture all boards may lie FLAT, with +Z (LED side) facing up and
++X arrows pointing toward the same forward direction. Keep IMU 1 fixed.
+The Desk test page fixes its three forward/distal axes to +X and the
+simulated side to Left. This differs from the previously inspected on-body
++Z / -X / -X mounting; verify the actual axes again before wearing sensors.
+
+Keep electrodes disconnected from the body. ADS remains in internal test;
+its square wave is expected and is not muscle activity. CH2--6 stay reserved.
+
+Reference
+Place all boards firmly on nonconductive supports. Rest for at least 2 s.
+The simple Desk test page has three buttons: Connect, Set reference, Save results.
+Verify the stated flat / LED-up / +X-aligned setup, then click Set reference.
+It waits for new steady data after the click, for up to 15 s.
+All gyro and six-face calibrations are required. The initial simulated elbow
+should be close to 0 degrees; simulated upper-arm elevation near 90 degrees.
+Those reference values alone are not an independent accuracy validation.
+
+Motion checks within the 60 s reference window
+1. Keep IMU 1 and 2 fixed. Rotate only IMU 3 about its Y axis, lifting its +X
+   direction from horizontal toward vertical (+X up). A rigid strip/ruler and
+   a right-angle support make 0 -> 90 -> 0 degrees repeatable. Do not pull wires.
+   Take about 3 s to lift, hold for 3 s and take 3 s to return. Do not simply
+   flip the LED face while its X axis remains horizontal. Speeds near the
+   +/-500 deg/s gyro range clear the reference; the recorded 2026-12-02 first
+   attempt clipped IMU 2 and therefore did not complete a valid 90-degree test.
+2. Return IMU 3 to its marked original position. After independent elbow checks,
+   IMU 2 and 3 can be fixed together on one rigid strip to simulate an upper-arm
+   raise while the simulated elbow stays straight. Record the actual fixture
+   geometry and compare known angles; never label this as participant data.
+3. Dropped/invalid/clipped data or 60 s expiry clears the reference. Re-place
+   the straight-forward fixture and capture another Fixture reference.
+
+Display and export
+The cards and state explicitly say FIXTURE TEST / fixture. Normal calibrated
+gravity correction is active here; this is not the gyro-only 20 s wear preview.
+pose_metrics.csv exports fixture_elbow_deg / fixture_elevation_deg /
+fixture_lateral_plane_deg separately. Participant elbow/elevation/lateral
+columns remain NaN and body_valid remains 0 during fixture operation. Trial
+participant ROM / HOLD SD are not computed from fixture angles.
+Save results writes IMU raw data, pose metrics and calibration into a timestamped
+results/Fixture_* folder without exporting the unrelated ADS internal-test stream.
+The local fixture_live_status.json includes the latest raw and corrected IMU
+values and the most recent 10 s of pose data for debugging, not independent
+evidence of physical angle accuracy. Export session retains the raw data.

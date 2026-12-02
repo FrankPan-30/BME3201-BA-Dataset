@@ -1,0 +1,74 @@
+Wear calibration / short motion preview (2026-11-30)
+
+This workflow keeps the three IMUs attached. It provides a provisional gyro
+zero and a short pose reference. It does NOT replace six-face accelerometer
+calibration or establish clinical angle accuracy.
+
+Launch matlab/Start_Wear_Preview.cmd in a fresh MATLAB session after code
+updates; an existing MATLAB object may retain old method definitions. The
+wear launcher uses the inspected Left / +Z / -X / -X mounting and loads
+results/sensor_calibration.json first. Since 2026-11-30 this default contains
+the completed real three-IMU six-face and table gyro calibration. The dated
+copy is three_imu_sixface_20261130.json. The older wear_reused_table_calibration.json
+is a fallback only when the default is absent. Verify the side and axes whenever
+the mounting changes. This saved-parameter loading does not perform a new zero.
+
+1. Sit upright with the arm supported and sensors fixed. Click Wear zero / 10 s.
+   Stay still for the capture. The algorithm searches after the first 0.8 s for
+   two non-overlapping quiet 3 s windows, common to all three sensors. It checks
+   gyro SD <=0.8 deg/s, accel SD <=0.03 g, mean gravity norm 0.7--1.3 g,
+   accel drift between window halves <=0.025 g and mean gyro <=20 deg/s.
+   The two window means must agree within 0.35 deg/s and 0.04 g per axis.
+   Their samples yield the median gyro bias. Missing/invalid frames reject
+   the capture. Ordinary 5 s table zero keeps its original strict limits.
+   These are engineering gates, not validated wearable accuracy bounds.
+   Constant rotation about gravity cannot be distinguished from gyro bias;
+   the user must actually remain stationary.
+
+2. Verify sensor roles: 1 sternum, 2 upper arm, 3 forearm; select the worn side.
+   Axes refer to the actual mounting. For the currently inspected mounting,
+   +Z / -X / -X and Left are provisional choices; confirm with motion checks.
+   Sit upright and hold the arm straight forward, approximately horizontal.
+   Confirm the mounting/reference-pose checkbox. After at least 2 s steady,
+   click Wear preview reference. The button now waits up to 15 s for NEW
+   steady forward-pose data, instead of sampling immediately before the click.
+   Keep the pose until capture succeeds or the wait times out. A vertical
+   selected limb axis or excess motion is rejected by the preview gates below.
+   Do not capture this reference with the arm hanging down. Stop if the
+   required posture is uncomfortable.
+   The PREVIEW reference has separate bounded-motion gates: chest gyro SD
+   <=3 deg/s, residual mean <=1.5 deg/s and integrated excursion <=3 deg;
+   limb gyro SD <=2 deg/s, residual mean <=1 deg/s and excursion <=2 deg,
+   over the 2 s window. Accel SD must remain <=0.04 g. These limits permit
+   small cyclic motion without treating it as zero gyro bias. The ordinary
+   Body reference and gyro-zero gates are unchanged. These preview limits
+   are engineering choices, not validated respiratory-motion tolerances.
+
+3. Preview cards and the angle plot are explicitly marked PREVIEW. A known
+   straight-forward pose defines zero elbow angle and 90-degree elevation by
+   construction; those initial values are NOT independent validation.
+   Preview projects selected forward axes perpendicular to the measured
+   gravity for alignment. It does not estimate accel offset/gain. Tracking is
+   gyro-only for at most 20 s, so uncalibrated accelerometer bias does not
+   continually steer the preview. Residual gyro bias and alignment errors can
+   still cause drift and inaccurate angles. No absolute heading is obtained.
+   Chest-relative angles use the chest sensor-to-neutral-body transform, so
+   a module mounted with +Z forward is not treated as if +X were forward.
+
+4. Perform a short elbow bend/straighten and lower/raise the arm. A data gap,
+   saturation, another calibration, disconnect, or 20 s expiry clears preview.
+   Capture a new forward reference for another short check. No six-face
+   validity flag is fabricated. Save cal retains gyro parameters; loading
+   never restores a body or preview reference.
+
+5. Export session preserves raw samples. pose_metrics.csv has separate
+   preview_elbow_deg / preview_elevation_deg / preview_lateral_plane_deg
+   columns. Calibrated anatomical columns stay NaN and body_valid stays 0
+   during preview. Trial elbow ROM and HOLD SD therefore remain unavailable.
+   Full Body reference still requires genuine six-face calibration.
+
+Basis: known-pose sensor-to-segment alignment and short-term gyro tracking
+are distinct from intrinsic calibration. This simplified implementation is
+not the commercial Xsens algorithm and does not inherit its accuracy.
+https://www.xsens.com/resources/blog/consistent-tracking-of-human-motion-using-inertial-sensing
+https://onlinelibrary.wiley.com/doi/full/10.1002/navi.135

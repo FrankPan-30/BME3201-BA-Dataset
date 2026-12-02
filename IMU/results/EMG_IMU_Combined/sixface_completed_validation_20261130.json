@@ -1,0 +1,56 @@
+{
+  "source": "Real three-IMU saved calibration fit check, not independent angle accuracy validation",
+  "saved_at": "2026-11-30 23:06:11",
+  "fit": [
+    {
+      "imu": 1,
+      "max_residual_g": 0.07194311131278616,
+      "face_residuals_g": [
+        0.05784405242004445,
+        0.07194311131278616,
+        0.020070245860511766,
+        0.017577076039294454,
+        0.04028550570456965,
+        0.025403725290450787
+      ],
+      "latest_corrected_accel_norm_g": 1.001188703781001
+    },
+    {
+      "imu": 2,
+      "max_residual_g": 0.10836022834103817,
+      "face_residuals_g": [
+        0.0475498636369348,
+        0.06271140445245664,
+        0.10205183720308128,
+        0.10836022834103817,
+        0.03560901338306865,
+        0.021267610944235783
+      ],
+      "latest_corrected_accel_norm_g": 1.0017785494997653
+    },
+    {
+      "imu": 3,
+      "max_residual_g": 0.09921791774872427,
+      "face_residuals_g": [
+        0.09750362372441547,
+        0.09921791774872427,
+        0.031144149902611624,
+        0.09071199268765588,
+        0.060884584769679666,
+        0.03042205412202931
+      ],
+      "latest_corrected_accel_norm_g": 0.9990511329316318
+    }
+  ],
+  "gyro_valid": [
+    true,
+    true,
+    true
+  ],
+  "accel_valid": [
+    true,
+    true,
+    true
+  ],
+  "passed": true
+}
