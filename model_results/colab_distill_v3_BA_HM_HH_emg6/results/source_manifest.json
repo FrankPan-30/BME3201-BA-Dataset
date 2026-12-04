@@ -1,0 +1,41 @@
+{
+  "commit": "d2ce28828b1e3d04fdcb12ab5ec0fc17c504c52d",
+  "repository": "FrankPan-30/BME3201-BA-Dataset",
+  "files": [
+    {
+      "path": "model_results/colab_distill_v3_BA_HM_HH_emg6/v3_trial_predictions.csv",
+      "sha256": "496bee0ca1acd126347ac08cfc55a44eb7ac3b68316ed5c3f71c039949f9f83b",
+      "bytes": 472578
+    },
+    {
+      "path": "model_results/colab_distill_v3_BA_HM_HH_emg6/v3_trial_summary.csv",
+      "sha256": "6823d612788c090db9e0703deb78420acb35fda8ba3b30427fb3cd6d597282cc",
+      "bytes": 3797
+    },
+    {
+      "path": "model_results/colab_distill_v3_BA_HM_HH_emg6/v3_dense_trial_metrics.csv",
+      "sha256": "9d5f15c077e005d06478fa05587553d5e9b2414becac8f08a11d4fe15e72a057",
+      "bytes": 192791
+    },
+    {
+      "path": "model_results/colab_distill_v3_BA_HM_HH_emg6/v3_dense_summary.csv",
+      "sha256": "5ee89beda96ceb9b953204fc083ab2265a03f12eb704d46175ba9e13029e9036",
+      "bytes": 1687
+    },
+    {
+      "path": "model_results/colab_distill_v3_BA_HM_HH_emg6/v3_hybrid_readout_summary.csv",
+      "sha256": "81c547fe9113f4e1765d34f2745179940670fb28c4c4fe06deab5addbc9b4b95",
+      "bytes": 388
+    },
+    {
+      "path": "model_results/colab_distill_v3_BA_HM_HH_emg6/v3_cohort_probe.csv",
+      "sha256": "fdeb1d604fe7dc5e64d4f4b331455581cc05a042fd971846bcba59dac7194357",
+      "bytes": 6618
+    },
+    {
+      "path": "Code/v3/Colab_Multitask_Distill_v3.ipynb",
+      "sha256": "e319bd932a40e03e9454c641d27bdcfe8c4b8bcdb38fe5157b6329ce06a58e34",
+      "bytes": 80255
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "trial_rows": 5256,
+  "dense_rows": 1314,
+  "subjects": 20,
+  "valid_trials": 438,
+  "all_published_mae_f1_verified": true,
+  "cohort_threshold": 0.5,
+  "seed": 3201,
+  "bootstrap_replicates": 20000,
+  "bootstrap_scope": "conditional on saved five-fold models; participant resampling, no retraining",
+  "limitations": [
+    "No trial_id in uploaded per-trial tables",
+    "No individual L_CA prediction table uploaded",
+    "No real-IMU validation in this result archive"
+  ]
+}
