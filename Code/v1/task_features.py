@@ -324,7 +324,7 @@ def synergy_check(sequences):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=ROOT.parent/"emg_dataset")
+    parser.add_argument("--data", type=Path, default=ROOT.parent.parent/"emg_dataset")
     parser.add_argument("--tasks", nargs="+", choices=("BA","HM","HH"), default=["BA","HM","HH"])
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--nmf", action="store_true", help="also run descriptive cross-task six-channel NMF")

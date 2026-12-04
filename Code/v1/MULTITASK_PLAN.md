@@ -21,7 +21,7 @@ Li 2025 使用四阶段手到口操作和模型化动力学，SPARC 还用于关
 
 ## 已执行的第一版
 
-入口是 `task_features.py`。结果保存在 `runs/multitask_features_v1/`。
+入口是 `task_features.py`。结果保存在 `../runs/multitask_features_v1/`。
 
 - `features.csv` 保存整次动作、outward_proxy 和 after_apex_proxy 特征。
 - `phase_intervals.csv` 保存边界和来源。outward_proxy 终点为胸廓相对腕位移首次到达本次最大值 95% 的时刻，after_apex_proxy 包括随后活动。这两个阶段均待人工复核。
@@ -32,7 +32,7 @@ Li 2025 使用四阶段手到口操作和模型化动力学，SPARC 还用于关
 - `nmf_vaf.csv` 和 `nmf_weights.csv` 保存跨任务 6 路 NMF 描述结果。个人整批任务 P95 适用于离线分析，进入预测时需采用可部署校准和折内参考。
 
 ```bash
-python task_features.py --tasks BA HM HH --nmf --output runs/multitask_features_v1_repeat
+python task_features.py --tasks BA HM HH --nmf --output ../runs/multitask_features_v1_repeat
 ```
 
 448 次原始动作纳入 438 次，BA 149、HM 145、HH 144。ST04 非患侧 HM 缺左肩标记，排除 5 次。ST01 患侧 HH 有胸廓标记长缺口，排除 5 次。状态在 `quality.csv` 逐次保留。HH 回归有 19 个独立参与者，其他两任务各 20 个。L_CA 的患者数分别为 10、10、9。

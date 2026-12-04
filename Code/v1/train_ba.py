@@ -398,7 +398,7 @@ def run_teacher_fold(train_trials, test_trials, scales, args, seed, fold):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=ROOT.parent / "emg_dataset")
+    parser.add_argument("--data", type=Path, default=ROOT.parent.parent / "emg_dataset")
     parser.add_argument("--output", type=Path, help="new directory for this run")
     parser.add_argument("--mode", choices=("full", *TEACHER_MODES), default="full",
                         help="full distillation, original teacher, or paired optical reconstruction control")
@@ -415,7 +415,7 @@ def main():
         args.teacher_epochs = args.epochs
     if args.output is None:
         default_run = "ba_v1" if args.mode == "full" else "ba_" + args.mode.replace("-", "_")
-        args.output = ROOT / "runs" / default_run
+        args.output = ROOT.parent / "runs" / default_run
     if min(args.epochs, args.teacher_epochs, args.batch_size, args.threads) < 1 or args.folds < 2:
         parser.error("epochs, batch size and threads must be positive, with at least two folds")
     if not np.isfinite([args.lr, args.kd_weight]).all() or args.lr <= 0 or args.kd_weight <= 0:
