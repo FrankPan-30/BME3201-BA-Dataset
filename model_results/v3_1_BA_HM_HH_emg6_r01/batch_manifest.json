@@ -1,0 +1,25 @@
+{
+  "schema": "bme3201-v3.1-audit-1",
+  "sha256": "550f6bd0ac0a1866f8de8313436cdfcce226ad27f398dcca96d082b87ee723a2",
+  "payload": {
+    "experiment_id": "v3_1",
+    "run_id": "r01",
+    "arms": [
+      "baseline",
+      "no_trial_kd"
+    ],
+    "kd_trial_weights": {
+      "baseline": 0.15,
+      "no_trial_kd": 0.0
+    },
+    "tasks": [
+      "BA",
+      "HM",
+      "HH"
+    ],
+    "seed": 3201,
+    "comparison_id": "v3_1_paired_kd_trial",
+    "raw_data_sha256": "2173c018bd1550ba017d0eed37f0846b76de6b2f9e64d737243ddd644747d690",
+    "executed_logic_sha256": "d055be173f9f11ccc6abeed65bf7ac3d309c96b2986cc160ec876543be64ed15"
+  }
+}

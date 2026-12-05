@@ -1,0 +1,662 @@
+[
+  {
+    "file": "best_epochs.csv",
+    "bytes": 644,
+    "sha256": "345d337c8966b400790a8e9e9b4746e47867e107d6ee61bcba0968785e98e8ba"
+  },
+  {
+    "file": "calibration_parameters.npz",
+    "bytes": 3401,
+    "sha256": "3a55a6c98438412028f4de944d1eefb3e613058923d0db97b14ddff361fd3ce3"
+  },
+  {
+    "file": "comparison_protocol.json",
+    "bytes": 297690,
+    "sha256": "bc3a2e208d52b03ace77c8298299114ce98cc1ddf1ab100b5efae0f4733b820c"
+  },
+  {
+    "file": "executed_sources.json",
+    "bytes": 79101,
+    "sha256": "6eaa79994729da0458f1400d3b88e87a1499216655c5a0ceafd7f360cd323be6"
+  },
+  {
+    "file": "experiment_manifest.json",
+    "bytes": 2574,
+    "sha256": "a6a18e733ecb9a56e4223f8506cdd50d2484ee062df029e30d82f6ae4958fd38"
+  },
+  {
+    "file": "fold_01.pt",
+    "bytes": 483345,
+    "sha256": "1704fe62b74935df6e94d63152ae152baeeb975e9fc80e5d2553149e6d571ab7"
+  },
+  {
+    "file": "fold_02.pt",
+    "bytes": 486993,
+    "sha256": "64a0ba8b021e4de6a458760453e9e9cedbf6ec2752e31c251afefc30fe264e98"
+  },
+  {
+    "file": "fold_03.pt",
+    "bytes": 478609,
+    "sha256": "04ec1a2ebc9f5adcc4e88c3d339758dfd7fad633736beaa0f6ed5308c4735948"
+  },
+  {
+    "file": "fold_04.pt",
+    "bytes": 474769,
+    "sha256": "4a7ff54cf2e35d38052e7c58627603f9539e96f3e8ccd48222d9018925502042"
+  },
+  {
+    "file": "fold_05.pt",
+    "bytes": 474577,
+    "sha256": "9cc2b982888b75676447c3f71cc68a659036df7621f19c1afff3b6b00b025713"
+  },
+  {
+    "file": "fold_assignments.csv",
+    "bytes": 103259,
+    "sha256": "b79f5204c065c211483e4d1521e29f1b95d640090af955b431b905d8f76b3c15"
+  },
+  {
+    "file": "fold_splits.json",
+    "bytes": 73948,
+    "sha256": "57bd81b27b7dd1c2b36ce20cbffb5591d5abb0a15bf2c11a6c84a0301b6be7fc"
+  },
+  {
+    "file": "frame_predictions/fold_01_Student_Direct.npz",
+    "bytes": 655239,
+    "sha256": "883b216f05bca35e37db73b593ebe34ed365d30becb8140fa00cc6f568a5c287"
+  },
+  {
+    "file": "frame_predictions/fold_01_Student_KD.npz",
+    "bytes": 650880,
+    "sha256": "5d40dbb4a0c0180157c3fb11036a9534617c02b5fccb2e6f381037b35a953c09"
+  },
+  {
+    "file": "frame_predictions/fold_01_Teacher.npz",
+    "bytes": 659330,
+    "sha256": "84be1d4b29ac474d2306cb83fc89b2ac1d08f80c6a0ca2704b315221ddfa5481"
+  },
+  {
+    "file": "frame_predictions/fold_02_Student_Direct.npz",
+    "bytes": 509636,
+    "sha256": "7afbac336c6fc03980cb10bfff974937a01148557dac0408c2ab6f2edd4faf9c"
+  },
+  {
+    "file": "frame_predictions/fold_02_Student_KD.npz",
+    "bytes": 509066,
+    "sha256": "ed653ccdb79b0d07e668569202c6e9f3985be9ffbb98ad6f049cc829c2da7a50"
+  },
+  {
+    "file": "frame_predictions/fold_02_Teacher.npz",
+    "bytes": 516685,
+    "sha256": "c21d204ffdd350b9d934ca512eeb33419d8f009bd90d5b38b9f84f7ca0b5bf7a"
+  },
+  {
+    "file": "frame_predictions/fold_03_Student_Direct.npz",
+    "bytes": 454038,
+    "sha256": "cb8e529cc24bd4fbb67a39fc6f4229837ea8b209753389c1de8487e3f5001bad"
+  },
+  {
+    "file": "frame_predictions/fold_03_Student_KD.npz",
+    "bytes": 450944,
+    "sha256": "0a12a1ea9fe7cc96a0165b3573e9017f02485c851243b1644561bd73e11884cd"
+  },
+  {
+    "file": "frame_predictions/fold_03_Teacher.npz",
+    "bytes": 456184,
+    "sha256": "35157a6841e4813884efaaaa7b959ecd3fd1e53f3747d8d91839aa10f1995803"
+  },
+  {
+    "file": "frame_predictions/fold_04_Student_Direct.npz",
+    "bytes": 669702,
+    "sha256": "0fd8a9ceac76d2ad94d1576454827b80cf2d46fbde75c89a06f6f5a60932aa15"
+  },
+  {
+    "file": "frame_predictions/fold_04_Student_KD.npz",
+    "bytes": 667810,
+    "sha256": "cadf976437ea4976b4eb642ecfbf57c852ffaead669105b5bf04064e23dca0ab"
+  },
+  {
+    "file": "frame_predictions/fold_04_Teacher.npz",
+    "bytes": 674093,
+    "sha256": "43547329bb1113711c97a86e1889e0a72bc353601c35933014b40e87ce1d12e0"
+  },
+  {
+    "file": "frame_predictions/fold_05_Student_Direct.npz",
+    "bytes": 501391,
+    "sha256": "0c9fc34d39b7e384e36f2436956a7114fb2b757a61f02ea2db44266572064572"
+  },
+  {
+    "file": "frame_predictions/fold_05_Student_KD.npz",
+    "bytes": 500468,
+    "sha256": "e7b202abb1d311670a78d186ec43b10ef692d943eded3b7745643a1958b4714f"
+  },
+  {
+    "file": "frame_predictions/fold_05_Teacher.npz",
+    "bytes": 506633,
+    "sha256": "59bf720eb6179e15cdf2d17d4acfe289f453cabee8133ea3a3a5a84bd62d62c2"
+  },
+  {
+    "file": "raw_source_manifest.json",
+    "bytes": 2743,
+    "sha256": "647418eb7b6654572bf25e7a4bf98e4ce6cdb4f5c5ae88ba4694a36bdaabb918"
+  },
+  {
+    "file": "readouts/fold_01_Hybrid_Direct_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "630eb6943d62fb3b70fa74aa06af81072af42fed2a8187dffd22857732b2e1a0"
+  },
+  {
+    "file": "readouts/fold_01_Hybrid_Direct_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "9df04fa91043935d872571e26b7c70dd9249e0c2981b640e1c5f0e970af4a702"
+  },
+  {
+    "file": "readouts/fold_01_Hybrid_KD_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "90ccb593f1590c99bc9044f701bfad8072a722c154217721c15e22e7567d3e56"
+  },
+  {
+    "file": "readouts/fold_01_Hybrid_KD_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "687bfdf51b106de9f8f94e587a93428aa52d0ccf603b337053f07f728287b457"
+  },
+  {
+    "file": "readouts/fold_01_InFold_Ridge_Phys_cohort.joblib",
+    "bytes": 1953,
+    "sha256": "312dc4ff2c7bec20b5ba345df876fb95f15ab25c51983f7a58d453688d0b5997"
+  },
+  {
+    "file": "readouts/fold_01_InFold_Ridge_Phys_lca.joblib",
+    "bytes": 1577,
+    "sha256": "0e014096eecb2365f4daf068d4959f737bb9bb6a36bb156cbc6736b7a60e71ac"
+  },
+  {
+    "file": "readouts/fold_01_Student_Direct_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "f27fad5557bab81725780a091259a7c0fc9589e3c266e48c3f9a153c831811c1"
+  },
+  {
+    "file": "readouts/fold_01_Student_Direct_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "0e4989f5152286b82bcf2698697020ae62a0fe44edc107e53c9bb7bf560456fa"
+  },
+  {
+    "file": "readouts/fold_01_Student_KD_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "6318d38f98aec6045890d4b0ab592c6d6dd8504e1de7f001cf2f459cbf9aa571"
+  },
+  {
+    "file": "readouts/fold_01_Student_KD_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "4f5b176c5951884d6f4a96459f534b5585c19208d89e3afc5d84f743821400d8"
+  },
+  {
+    "file": "readouts/fold_01_Teacher_emb_cohort.joblib",
+    "bytes": 4433,
+    "sha256": "7fc0cf419f99ea5c7ee8ff1e20bad1a69aa31ce5c4f2b8569caf03d157aef75e"
+  },
+  {
+    "file": "readouts/fold_01_Teacher_emb_lca.joblib",
+    "bytes": 3757,
+    "sha256": "99f3c5cb731c76c059e609ab398dbf050fb4875bd58229be536bc6425f37d2f1"
+  },
+  {
+    "file": "readouts/fold_02_Hybrid_Direct_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "ae380dff87e7336be8b349858ebadfc89a4227fca3306a197567c1b25fab5c17"
+  },
+  {
+    "file": "readouts/fold_02_Hybrid_Direct_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "39902ce8ec2f760c2657fd0c4c65946bc6baf91b959ab2267a0caa0ad7a0332e"
+  },
+  {
+    "file": "readouts/fold_02_Hybrid_KD_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "6cb8f7fe2b2828a09b9a620d1b047848895e36fce12a02e17ffd251d56ce777b"
+  },
+  {
+    "file": "readouts/fold_02_Hybrid_KD_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "0f77006990f8ee524cf2779f679d1c08607f51436d3107b4e58e366f7d086f02"
+  },
+  {
+    "file": "readouts/fold_02_InFold_Ridge_Phys_cohort.joblib",
+    "bytes": 1953,
+    "sha256": "58343e8c8a065634851997b200b1c9f7e4f46dda874379e1cc600a8f902734e5"
+  },
+  {
+    "file": "readouts/fold_02_InFold_Ridge_Phys_lca.joblib",
+    "bytes": 1577,
+    "sha256": "150f1295e17a1a4e033e8d654ef76df5594b9373ab43f9851fc101de1e397ccc"
+  },
+  {
+    "file": "readouts/fold_02_Student_Direct_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "6d72120227bdb877fdc8992fb7b77d70ba3529623d1bc6f302e13a62295893a3"
+  },
+  {
+    "file": "readouts/fold_02_Student_Direct_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "669432c281e8de74f92a8608f99c79076c4adeec62c7028c74cf3e59edc4c293"
+  },
+  {
+    "file": "readouts/fold_02_Student_KD_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "8992603c84e71f8517209f34928d7e4777744ad1f6071f0905f10173ff9083f5"
+  },
+  {
+    "file": "readouts/fold_02_Student_KD_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "251f78fb28d7795974893462d108f9ad90a840545e7eb3d97880e1d95dcf18f0"
+  },
+  {
+    "file": "readouts/fold_02_Teacher_emb_cohort.joblib",
+    "bytes": 4433,
+    "sha256": "0c7a459e39014ed398f9cf3c534b8b6254994fdfb356be1f17fb5664fa3a85d7"
+  },
+  {
+    "file": "readouts/fold_02_Teacher_emb_lca.joblib",
+    "bytes": 3757,
+    "sha256": "093149ca6f7f819a94a4f6a23f91eca8cfa16e2b5c95bee8cb3e71fe6c51346a"
+  },
+  {
+    "file": "readouts/fold_03_Hybrid_Direct_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "f2766c9010d109790ef46fa880e131455f749e181e756cc413b158bac8cba53f"
+  },
+  {
+    "file": "readouts/fold_03_Hybrid_Direct_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "faaa42f62e6da511596b97492d03aeb9e8b58e31d16b8d12d947e48d6c224c53"
+  },
+  {
+    "file": "readouts/fold_03_Hybrid_KD_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "49628c5d1185d1797ae47f8f9174e2e5f385a6808d8819b48b5ef82dd1896e93"
+  },
+  {
+    "file": "readouts/fold_03_Hybrid_KD_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "c786b686a8ec154582097345b13f019fd566534dabcd4fae03e062bbaf8384c7"
+  },
+  {
+    "file": "readouts/fold_03_InFold_Ridge_Phys_cohort.joblib",
+    "bytes": 1953,
+    "sha256": "3ce6c76ebe419ab6d9d2b63e4675053ad02d7fbb4661c5305cc5e1472674a5bf"
+  },
+  {
+    "file": "readouts/fold_03_InFold_Ridge_Phys_lca.joblib",
+    "bytes": 1577,
+    "sha256": "b0154880572b767e546ff89fe034a832d75830f6ac1e85d1a83ce46e7deb255c"
+  },
+  {
+    "file": "readouts/fold_03_Student_Direct_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "9c5b580b57aaf1c871f850820420af9c89a73e1e3c03765fbe5c7397a0d3fe15"
+  },
+  {
+    "file": "readouts/fold_03_Student_Direct_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "b3667ca34474f57b4ebf583d8ec9ee7ca30a372aec190442974c67f0e18c1754"
+  },
+  {
+    "file": "readouts/fold_03_Student_KD_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "494a5816e84c332c0c0df68e70b2d878468508a4cce5dbcefd36d18f6bb208b4"
+  },
+  {
+    "file": "readouts/fold_03_Student_KD_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "2eb8f2e76c45366d3421b7ce681a49da16b66674fb74515bb4cb257153286dfb"
+  },
+  {
+    "file": "readouts/fold_03_Teacher_emb_cohort.joblib",
+    "bytes": 4433,
+    "sha256": "cb4c96ebdd481ad6cfb3d0d9020e011df8ef4312a06f27af76e2bf7fadf5ab81"
+  },
+  {
+    "file": "readouts/fold_03_Teacher_emb_lca.joblib",
+    "bytes": 3757,
+    "sha256": "fca71ef7e76d1a2cbcad0b5f9fe9cb92698793dfb70e4f6cffa7a62721495f6e"
+  },
+  {
+    "file": "readouts/fold_04_Hybrid_Direct_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "849491edde528842e60e1fa508fe31f10a931b522d41f090c69c6ae505ff0ffc"
+  },
+  {
+    "file": "readouts/fold_04_Hybrid_Direct_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "7645b6c11163bed16fc78637acd7b6cd1a7025d7a8589465d26a6eeb0f1c4698"
+  },
+  {
+    "file": "readouts/fold_04_Hybrid_KD_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "e2f6ea30daea989da8a29b312698401c5c83ca6078f5b7ac9ed462ac8efa4dd3"
+  },
+  {
+    "file": "readouts/fold_04_Hybrid_KD_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "217a4e1246517bd171aac275e73a3568d47e45df2df8368ec8ebf79b78622180"
+  },
+  {
+    "file": "readouts/fold_04_InFold_Ridge_Phys_cohort.joblib",
+    "bytes": 1953,
+    "sha256": "aa7460cf85e4da4148bf2667b3fea1a6635e9563f30af15312394a11c6ddb37a"
+  },
+  {
+    "file": "readouts/fold_04_InFold_Ridge_Phys_lca.joblib",
+    "bytes": 1577,
+    "sha256": "443f0d8054e32b0e137e3f2723b646738c8d634994dd4f7fe224635d1e204b6c"
+  },
+  {
+    "file": "readouts/fold_04_Student_Direct_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "7ba9edfae0e67ed367d91ed2aa136e58dc09f7a7239091d1546b057e344e91ad"
+  },
+  {
+    "file": "readouts/fold_04_Student_Direct_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "92526830bde2efb9a6223134a70ec935a1f8a253590ed790360b65a54ebf1278"
+  },
+  {
+    "file": "readouts/fold_04_Student_KD_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "165f91c7847f43129317102f4172aa2aba6fd018e088467fefd5f1326dcc20ca"
+  },
+  {
+    "file": "readouts/fold_04_Student_KD_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "7a7c54f739619f5b2118ac223e1049b27467759cf58b486665d2b078982f9e38"
+  },
+  {
+    "file": "readouts/fold_04_Teacher_emb_cohort.joblib",
+    "bytes": 4433,
+    "sha256": "c15d9ecadd837ac9dc1d2a66b2a1461c860098073cef14037f255c6465ea01de"
+  },
+  {
+    "file": "readouts/fold_04_Teacher_emb_lca.joblib",
+    "bytes": 3757,
+    "sha256": "5bf140b3409aec11a33d8da35cd8cf669983349456584fdf9f995277917f61a2"
+  },
+  {
+    "file": "readouts/fold_05_Hybrid_Direct_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "6e17ef35e7dd909dceedad2b13349e0e12e3dd19e5694110f3caa17ac3ec58c4"
+  },
+  {
+    "file": "readouts/fold_05_Hybrid_Direct_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "2429e3233eaf23a23ba177644a04e855cf92e1889c5ea3d4c3646b648d077ce1"
+  },
+  {
+    "file": "readouts/fold_05_Hybrid_KD_plus_Phys_cohort.joblib",
+    "bytes": 4257,
+    "sha256": "a54b79ddfa603cc785c029fac605a06d920a9ccf8e88b5bd46882bf72c922cfd"
+  },
+  {
+    "file": "readouts/fold_05_Hybrid_KD_plus_Phys_lca.joblib",
+    "bytes": 3593,
+    "sha256": "a3ce92fd026b25d3d775092a4e3f637a2384d03ccfdfb8b45fb5d954e4bbddd7"
+  },
+  {
+    "file": "readouts/fold_05_InFold_Ridge_Phys_cohort.joblib",
+    "bytes": 1953,
+    "sha256": "3473a1516f5343cda21b905ff699e59794730802560d8c44ad7dadec8be3cbcd"
+  },
+  {
+    "file": "readouts/fold_05_InFold_Ridge_Phys_lca.joblib",
+    "bytes": 1577,
+    "sha256": "ac5deb38478668ec51dea5ac8b19764b1dff8815f603f60f5e651f0b0ff3ea41"
+  },
+  {
+    "file": "readouts/fold_05_Student_Direct_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "a57f77af95396064f35244e63ac7f12869cd2ae85512e608a1d503be7ae81ca6"
+  },
+  {
+    "file": "readouts/fold_05_Student_Direct_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "4b375eb6d9be4c81935842b8e4da0cf41c0da4d9e5b2a130a8767dbbc9e8e863"
+  },
+  {
+    "file": "readouts/fold_05_Student_KD_emb_cohort.joblib",
+    "bytes": 3665,
+    "sha256": "d6965750f29cc200c2fb801ce5d744cef67966f9efb32556b48c78fc9e8e7004"
+  },
+  {
+    "file": "readouts/fold_05_Student_KD_emb_lca.joblib",
+    "bytes": 3085,
+    "sha256": "a288c8e82f4923edf8ab2bc7e2e078942cbb171b8b559de4068d169681595049"
+  },
+  {
+    "file": "readouts/fold_05_Teacher_emb_cohort.joblib",
+    "bytes": 4433,
+    "sha256": "e16039a6f86764d42af7d606213433e95573aa571ada50e5583cf976dac1d575"
+  },
+  {
+    "file": "readouts/fold_05_Teacher_emb_lca.joblib",
+    "bytes": 3757,
+    "sha256": "437a99eb668a2c4423bb0f210d0c5350a35db3b4f1a7a8dafa1ca4e4068a168b"
+  },
+  {
+    "file": "scalers/fold_01.npz",
+    "bytes": 2370,
+    "sha256": "d3c8a75ea1a1d1c5b77c2f042ccb2e47ca766cc907dbc4b6c04aab9fc9354740"
+  },
+  {
+    "file": "scalers/fold_02.npz",
+    "bytes": 2369,
+    "sha256": "4007308d8ee02598d60385e7c3ab62d947b0aface1ac3137098968548731145c"
+  },
+  {
+    "file": "scalers/fold_03.npz",
+    "bytes": 2372,
+    "sha256": "b6cebf569b0d219674748498a7d0b7bf97eb14514bb0205b696459c38ffb1e85"
+  },
+  {
+    "file": "scalers/fold_04.npz",
+    "bytes": 2370,
+    "sha256": "d45989dd02d6a7a394b9c54af8bfdda7f3da2aba1de0de7ab2943f716bb1fc8b"
+  },
+  {
+    "file": "scalers/fold_05.npz",
+    "bytes": 2369,
+    "sha256": "5d8c4554c96b266985f31a80d11a3a2db1b6a7bd01bf24c8db5e78173822ff1d"
+  },
+  {
+    "file": "training_history/fold_01_Student_Direct.csv",
+    "bytes": 8867,
+    "sha256": "b945dc73a669b050a43c3f6054ebb63f787551850d45d0a9966a75abe6afd79f"
+  },
+  {
+    "file": "training_history/fold_01_Student_Direct.json",
+    "bytes": 21438,
+    "sha256": "d1863a73a9317f458a3e6d20085de10c30e7071efb8beabca33c32687d30f28b"
+  },
+  {
+    "file": "training_history/fold_01_Student_KD.csv",
+    "bytes": 15029,
+    "sha256": "211b4bbb0e5180c20e602285088cefe547e4a728a6879f6b52bd8979905cba77"
+  },
+  {
+    "file": "training_history/fold_01_Student_KD.json",
+    "bytes": 34968,
+    "sha256": "b3949207e17a3f18931eebfecb3735e92fbddf42df552cc8d96229345426a977"
+  },
+  {
+    "file": "training_history/fold_01_Teacher.csv",
+    "bytes": 7638,
+    "sha256": "d9d33d299e6fc162ec90e15b9c75b2a81adfe098735e775faec82a72cba4bdea"
+  },
+  {
+    "file": "training_history/fold_01_Teacher.json",
+    "bytes": 18367,
+    "sha256": "a4c922435e8c0f7465eca0adf638a3a19f5fc43ef72f989826fa52bad2742102"
+  },
+  {
+    "file": "training_history/fold_02_Student_Direct.csv",
+    "bytes": 13912,
+    "sha256": "cf8194d291f8bfd9dcfee51f7d18198a2fb27d6813d2ecee3c4382a4c20cb1b8"
+  },
+  {
+    "file": "training_history/fold_02_Student_Direct.json",
+    "bytes": 33850,
+    "sha256": "ce14163c9a9f560c56e86c1391ab2cad12c934e8adea0e7bcaf4696ca508dfe0"
+  },
+  {
+    "file": "training_history/fold_02_Student_KD.csv",
+    "bytes": 14990,
+    "sha256": "234152b1dc826a78e2e7b4ac212f4df470ae278541b0c438a2cedfe5f7bf8a5b"
+  },
+  {
+    "file": "training_history/fold_02_Student_KD.json",
+    "bytes": 34929,
+    "sha256": "6bce08b068d530115210de7ccce4f1980ae4156c7d9d832e3680a4e98bf79725"
+  },
+  {
+    "file": "training_history/fold_02_Teacher.csv",
+    "bytes": 6951,
+    "sha256": "410dc7cb2ff7fc1997bf190c45d41ba650334a93f7d74750269b3e77658b64f3"
+  },
+  {
+    "file": "training_history/fold_02_Teacher.json",
+    "bytes": 16757,
+    "sha256": "fd248f5d971689e8d006ce980ea1b8b51db04a195c15735734526f568f118553"
+  },
+  {
+    "file": "training_history/fold_03_Student_Direct.csv",
+    "bytes": 7980,
+    "sha256": "9b125801c851f8b6782a4c1d32664ca2dacf99cefd293aa8c27331318fe1e40f"
+  },
+  {
+    "file": "training_history/fold_03_Student_Direct.json",
+    "bytes": 19323,
+    "sha256": "957b1d82b1a0800a4aa057183e3a42eac36746ae5c566f8b17da0cb4986f086e"
+  },
+  {
+    "file": "training_history/fold_03_Student_KD.csv",
+    "bytes": 8561,
+    "sha256": "0137e11823ebe6c74a598a2779b47e1b5de34151b715a1314b5bdd81594bfe3b"
+  },
+  {
+    "file": "training_history/fold_03_Student_KD.json",
+    "bytes": 19903,
+    "sha256": "a8c8e1269a7242fdb86ffb80a89cdfe0c832dd20844411f8bbc3cb80829dcc9e"
+  },
+  {
+    "file": "training_history/fold_03_Teacher.csv",
+    "bytes": 8652,
+    "sha256": "74e99226169de8628752ea1649eda7764bfd2ed925bf8ab3f4aad1adb2e70506"
+  },
+  {
+    "file": "training_history/fold_03_Teacher.json",
+    "bytes": 20916,
+    "sha256": "b1d4d1888824b201acb060bca2a19ba25be9dab16a594865423cdb0af2efea87"
+  },
+  {
+    "file": "training_history/fold_04_Student_Direct.csv",
+    "bytes": 6921,
+    "sha256": "d9d76232b17cd3f78ac461a1d8665a610656948e42a524108f788a6a4a634313"
+  },
+  {
+    "file": "training_history/fold_04_Student_Direct.json",
+    "bytes": 16729,
+    "sha256": "e484bdc2168fa4751ac319cfe16e24bb83cb82e31f16ef596044d5ea373b6dad"
+  },
+  {
+    "file": "training_history/fold_04_Student_KD.csv",
+    "bytes": 7885,
+    "sha256": "4f8db2b0aefd9ff16b64a2b6fbcc6a66c7269e9bd946afa2548a7e769094d2a9"
+  },
+  {
+    "file": "training_history/fold_04_Student_KD.json",
+    "bytes": 18306,
+    "sha256": "d39e90f941b90d85a37aa652f1de7959fcdd9f60cb0b56ada56b0d5251ad64be"
+  },
+  {
+    "file": "training_history/fold_04_Teacher.csv",
+    "bytes": 5670,
+    "sha256": "bdcf07eaddf9d56b9643222970919f44bdbc7326914e7413e3b1e57ba28a98b1"
+  },
+  {
+    "file": "training_history/fold_04_Teacher.json",
+    "bytes": 13636,
+    "sha256": "82d2f4ebef3a87327724f8c8a323b3b06a69463f024750469013223908fddf82"
+  },
+  {
+    "file": "training_history/fold_05_Student_Direct.csv",
+    "bytes": 5199,
+    "sha256": "a8d5c7af88f350a1ba97891c0760c5bf0fbd3782861659bb676e29cdb4351125"
+  },
+  {
+    "file": "training_history/fold_05_Student_Direct.json",
+    "bytes": 12549,
+    "sha256": "bab57ee5d1abbf9f6d7441be2125a24ac9bd45976aa9dbaa59eaefaf6a1459d9"
+  },
+  {
+    "file": "training_history/fold_05_Student_KD.csv",
+    "bytes": 8304,
+    "sha256": "288b7ddf1f0a41d5a6767e0781af47530d1851c18195673221aa365b8cf8fffd"
+  },
+  {
+    "file": "training_history/fold_05_Student_KD.json",
+    "bytes": 19340,
+    "sha256": "aa5139d45b249956023fc95b5a4cc8a8a8ec24bf01d1a90bbdf13c7fe1aecc2f"
+  },
+  {
+    "file": "training_history/fold_05_Teacher.csv",
+    "bytes": 6725,
+    "sha256": "211519dc80c3767946a32ebd8ecd26e0ab541164ee18cbcc5a85bff3311c3828"
+  },
+  {
+    "file": "training_history/fold_05_Teacher.json",
+    "bytes": 16226,
+    "sha256": "6b4bf7a05cdaf289c0a5707f34094b037770222494caa96f2f775eca465670a9"
+  },
+  {
+    "file": "trial_manifest.csv",
+    "bytes": 39079,
+    "sha256": "3531b1d0fc0dc6b2f0da747eb9d05d1eaa091c10ab860f42d59000b8cfdf61b2"
+  },
+  {
+    "file": "v3_cohort_probe.csv",
+    "bytes": 6625,
+    "sha256": "fd50a32125866cdf5d1a6bcef8de55a1a6a9f2148c89fac9b45d1ccc979c825f"
+  },
+  {
+    "file": "v3_dense_summary.csv",
+    "bytes": 1683,
+    "sha256": "9bcf294e5c0780dba493fed787cc915cc053f3f4fd27c79ec476c6e80b6206e2"
+  },
+  {
+    "file": "v3_dense_trial_metrics.csv",
+    "bytes": 227346,
+    "sha256": "47a7e16a23b7b7b4efe92c795a4ffbb13d967f29f9fc06b32e65d6b7f2898e87"
+  },
+  {
+    "file": "v3_distill_summary.png",
+    "bytes": 172922,
+    "sha256": "65bfae352efb7caef0a16d6636e6f1a0518b2674430b1a0b953592d5d3a7c627"
+  },
+  {
+    "file": "v3_hybrid_readout_summary.csv",
+    "bytes": 411,
+    "sha256": "afe6eb55151e8bbdcc6201d513f86d878aa0accc53d07b85c521d18875d0a8d2"
+  },
+  {
+    "file": "v3_lca_predictions.csv",
+    "bytes": 24154,
+    "sha256": "64c1def795f4a073108c6b5d593f9723054f179064e0e50ba46cc3b00a04990a"
+  },
+  {
+    "file": "v3_trial_predictions.csv",
+    "bytes": 612603,
+    "sha256": "c1ee75badad06d7319edf69d6e87b6726ffcc4703d355ed5c7de9791228414a2"
+  },
+  {
+    "file": "v3_trial_summary.csv",
+    "bytes": 3792,
+    "sha256": "7a52034a1011c957a7f43c65f6b9f1d9ad9bd8457ab7a1c4db82313d0b583a1f"
+  }
+]

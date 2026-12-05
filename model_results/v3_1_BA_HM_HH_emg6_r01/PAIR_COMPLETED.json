@@ -1,0 +1,13 @@
+{
+  "arms": {
+    "baseline": "f57366ded190c14d158e0ae5c4c32a0ddc83c5d56ac8b99d146eef05f9fa7064",
+    "no_trial_kd": "cb0f1bce5bd42d9ff5d79642a7cd2e556954d176c17b1fd25ed01c5d6cacee27"
+  },
+  "comparison": {
+    "paired_dense_comparison.csv": "3113fc1c392cb6f370550adfa182927d8f988460c65797cfc4288553511b4b53",
+    "paired_readout_comparison.csv": "c693c00a92add011a5d79cd76e657b1eaea1bc9d18d8b8a1c5fe0153450e41a0",
+    "paired_subject_errors.csv": "e71d76c85970ada2dbd72a3ff6b72872e560f9519482f99bd1f3cbe34ede0539",
+    "paired_trial_comparison.csv": "a0c77e1ca44c7978fe5c5e8ad9f6d43a89e6d80e8494cda43c120897e879aa9a",
+    "primary_result.json": "8fbfb50491ad63d32d7cee4ae6a7eee450c34cbc327ca5df8576ec53f6e99842"
+  }
+}

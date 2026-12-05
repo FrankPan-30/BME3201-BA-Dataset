@@ -1,0 +1,12 @@
+{
+  "task": "BA",
+  "target": "wrist_path_m",
+  "model": "Student_KD",
+  "n_subjects": 20,
+  "baseline_mae": 0.06848048521412742,
+  "no_trial_kd_mae": 0.06794070773654513,
+  "delta_control_minus_baseline": -0.0005397774775822844,
+  "improved_subjects": 7,
+  "interpretation": "Negative delta means lower wrist-path MAE after disabling trial KD; descriptive single-seed comparison",
+  "protocol_sha256": "912a5965ad03e3a720de1ba4d84b263902081c22a10f9c046845db02a7500775"
+}
