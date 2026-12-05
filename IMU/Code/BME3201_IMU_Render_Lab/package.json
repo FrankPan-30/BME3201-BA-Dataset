@@ -1,0 +1,32 @@
+{
+  "name": "bme3201-imu-render-lab",
+  "version": "0.1.0",
+  "description": "Three-IMU live kinematics and trial review",
+  "author": "BME3201 Project Group",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "desktop": "electron .",
+    "test": "node --test --test-isolation=none tests/*.test.ts",
+    "convert": "node scripts/convert-pose-csv.ts"
+  },
+  "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.3.0",
+    "lucide-react": "0.468.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "three": "0.179.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.12",
+    "@types/react-dom": "19.1.9",
+    "@types/three": "0.179.0",
+    "electron": "42.4.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.1"
+  }
+}

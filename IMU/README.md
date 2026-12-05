@@ -1,9 +1,12 @@
 # IMU / ADS1298 project
 
-Latest progress: [2026-12-02](PROGRESS_20261202.md).
+Latest progress: [2026-12-05](PROGRESS_20261205.md). Previous milestone: [2026-12-02](PROGRESS_20261202.md).
 
-- Current combined firmware and three-page MATLAB dashboard: [Code/EMG_IMU_Combined](Code/EMG_IMU_Combined).
-- Completed calibration parameters and fit record: [results/EMG_IMU_Combined](results/EMG_IMU_Combined).
-- Original single/three-IMU examples in Code and earlier results are retained as historical versions.
+- Current six-channel EMG / three-IMU interface: [Code/BME3201_IMU_Render_Lab](Code/BME3201_IMU_Render_Lab). Follow its README to install, build and launch `Start_Render_Lab.cmd`.
+- Current ESP32-S3 firmware: [Code/EMG_IMU_Combined/firmware/EMG_IMU_Combined](Code/EMG_IMU_Combined/firmware/EMG_IMU_Combined). V2 sends six ADS channels at nominal 1 kSPS/channel and three IMUs at 100 Hz.
+- Completed accelerometer calibration and fit records: [results/EMG_IMU_Combined](results/EMG_IMU_Combined). The original six-face calibration is retained.
+- Compact bench and compatibility evidence: [results/BME3201_IMU_Render_Lab](results/BME3201_IMU_Render_Lab).
 
-Start the current desk viewer with Code/EMG_IMU_Combined/matlab/Start_Fixture_Test.cmd. See the module README and THREE_PAGE_TEST_GUIDE.txt for setup and current limits.
+The earlier MATLAB dashboards and IMU examples are retained as historical versions. The MATLAB CH1 dashboard does not parse the V2 six-channel stream; use IMU Render Lab for the current firmware. Open only one application on the serial port at a time.
+
+Current validation is bench only. Internal-test waveforms, shorted-input noise and floating desk-electrode voltages are not physiological EMG. Human input protection, bias electrode circuitry and electrical isolation remain unvalidated; RLD and lead-off excitation remain disabled. Raw captures, trial recordings, plots, dependency folders and build outputs are excluded from this progress update.

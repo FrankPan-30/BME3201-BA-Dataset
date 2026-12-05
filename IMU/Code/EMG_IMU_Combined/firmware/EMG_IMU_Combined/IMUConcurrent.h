@@ -37,6 +37,12 @@ static bool imuRead(int index,uint8_t reg,uint8_t *out,uint8_t count) {
   }
   if(bus.available()!=count){while(bus.available())bus.read();return false;}
   for(uint8_t i=0;i<count;++i){int value=bus.read();if(value<0)return false;out[i]=value;}
+  // A complete zero register burst includes temperature as well as motion.
+  // Retry this suspect bus result; do not turn it into a valid stationary pose.
+  if(reg==0x3B&&count==14){
+    bool allZero=true;for(uint8_t j=0;j<14;++j)allZero &= out[j]==0;
+    if(allZero)return false;
+  }
   // Repeated 0xFF/0xFE gyro bytes were observed on the bench. Treat these
   // implausible sentinel patterns as suspect and retry, never as live motion.
   if(reg==0x3B&&count==14&&(out[8]==0xFF||out[8]==0xFE)){

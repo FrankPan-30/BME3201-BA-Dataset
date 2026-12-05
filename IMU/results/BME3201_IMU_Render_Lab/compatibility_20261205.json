@@ -1,0 +1,40 @@
+{
+  "originalDomainFiles": [
+    {
+      "file": "src/imu/imuAssessment.ts",
+      "byteIdentical": true
+    },
+    {
+      "file": "src/pose/jointAngles.ts",
+      "byteIdentical": true
+    },
+    {
+      "file": "src/pose/livePose.ts",
+      "byteIdentical": true
+    },
+    {
+      "file": "src/pose/poseConfig.ts",
+      "byteIdentical": true
+    },
+    {
+      "file": "src/pose/poseMath.ts",
+      "byteIdentical": true
+    },
+    {
+      "file": "src/pose/poseRecord.ts",
+      "byteIdentical": true
+    },
+    {
+      "file": "src/pose/PoseSource.ts",
+      "byteIdentical": true
+    },
+    {
+      "file": "src/pose/segmentTimeline.ts",
+      "byteIdentical": true
+    }
+  ],
+  "testsPassed": 22,
+  "firmwareCompilePassed": true,
+  "frontendTypecheckPassed": true,
+  "frontendBuildPassed": true
+}

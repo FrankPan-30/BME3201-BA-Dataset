@@ -2,20 +2,21 @@
 #include <SPI.h>
 #include "IMUConcurrent.h"
 
-// Bench acquisition only: CH1 normal input is not a validated human interface.
-// CH2..8 are powered down. RLD and lead-off excitation remain disabled.
+// Six-channel bench acquisition only; not a validated human interface.
+// CH7..8 are powered down. RLD and lead-off excitation remain disabled.
 // ADS1298 V1.3: SCLK12 DIN11 DOUT13 CS10 DRDY9 START8 RESET7.
 // Known wiring and nominal conversion constants: TI SBAS459K.
 constexpr int PIN_SCLK=12, PIN_MOSI=11, PIN_MISO=13, PIN_CS=10;
 constexpr int PIN_DRDY=9, PIN_START=8, PIN_RESET=7;
-constexpr uint32_t RATE=2000;
+constexpr uint32_t RATE=1000; // Six ASCII channels plus IMUs fit UART921600.
+constexpr uint8_t CHANNELS=6;
 constexpr uint8_t BLOCK=10;
 SPISettings settings(1000000,MSBFIRST,SPI_MODE1);
 volatile uint32_t drdyEdges=0, drdyTime=0;
 uint32_t handledEdges=0, captured=0, missed=0, badStatus=0;
 uint32_t blockSequence=0, droppedSamples=0, lastSummary=0, lastError=0;
 uint32_t firstEdge=0, firstUs=0, lastUs=0, previousEdge=0;
-int32_t samples[BLOCK];
+int32_t samples[BLOCK][CHANNELS];
 uint8_t sampleCount=0;
 bool running=false;
 char currentMode='T';
@@ -40,10 +41,11 @@ bool writeVerify(uint8_t reg,uint8_t value,uint8_t mask=0xFF){
 }
 void flushBlock(){
   if(!sampleCount)return;
-  char line[256];
-  int used=snprintf(line,sizeof(line),"E,%lu,%lu,%lu,%lu,%c,1,%u",(unsigned long)blockSequence++,
+  char line[768];
+  int used=snprintf(line,sizeof(line),"E,%lu,%lu,%lu,%lu,%c,63,%u",(unsigned long)blockSequence++,
     (unsigned long)firstEdge,(unsigned long)firstUs,(unsigned long)lastUs,currentMode,sampleCount);
-  for(uint8_t i=0;i<sampleCount;++i)used+=snprintf(line+used,sizeof(line)-used,",%ld",(long)samples[i]);
+  for(uint8_t i=0;i<sampleCount;++i)for(uint8_t ch=0;ch<CHANNELS;++ch)
+    used+=snprintf(line+used,sizeof(line)-used,",%ld",(long)samples[i][ch]);
   line[used++]='\n';
   // Never block the ADC on a slow/disconnected host; account for any loss.
   if(Serial.availableForWrite()>=used)Serial.write((const uint8_t*)line,used);
@@ -53,11 +55,11 @@ void flushBlock(){
 void setMode(char mode){
   running=false;digitalWrite(PIN_START,LOW);command(0x11);delay(5);flushBlock();
   uint8_t ch=mode=='E'?0x00:(mode=='N'?0x01:0x05); // gain 6
-  bool ok=writeVerify(0x01,0x84); // HR 2 kSPS, nominal internal clock
+  bool ok=writeVerify(0x01,0x85); // HR 1 kSPS, nominal internal clock
   ok &= writeVerify(0x02,0x10);
   ok &= writeVerify(0x03,0xC0,0xFE); // internal reference, RLD off
-  ok &= writeVerify(0x05,ch);
-  for(uint8_t reg=0x06;reg<=0x0C;++reg)ok &= writeVerify(reg,0x81); // powered down, input short
+  for(uint8_t reg=0x05;reg<=0x0A;++reg)ok &= writeVerify(reg,ch);
+  for(uint8_t reg=0x0B;reg<=0x0C;++reg)ok &= writeVerify(reg,0x81); // CH7/8 powered down
   for(uint8_t reg=0x0D;reg<=0x10;++reg)ok &= writeVerify(reg,0x00);
   if(!ok){errorText="Register readback failed";return;}
   // ADC reference settling must not pause the independent IMU stream.
@@ -65,8 +67,8 @@ void setMode(char mode){
   while(millis()-settling<1000){serviceIMUOutput();delay(1);}
   currentMode=mode;captured=0;missed=0;badStatus=0;droppedSamples=0;previousEdge=0;
   noInterrupts();drdyEdges=0;drdyTime=0;interrupts();handledEdges=0;
-  Serial.printf("# MODE %c READY; adc_sps=%lu; active_mask=1; gain=6; ref=2.4; rld=OFF; BENCH_ONLY\n",mode,(unsigned long)RATE);
-  Serial.println("# E,block_seq,first_adc_index,first_drdy_us,last_drdy_us,mode,active_mask,count,ch1_counts...");
+  Serial.printf("# MODE %c READY; adc_sps=%lu; active_mask=63; gain=6; ref=2.4; rld=OFF; BENCH_ONLY\n",mode,(unsigned long)RATE);
+  Serial.println("# E,block_seq,first_adc_index,first_drdy_us,last_drdy_us,mode,active_mask,count,sample-major CH1..CH6 counts...");
   Serial.flush();command(0x10);digitalWrite(PIN_START,HIGH);running=true;lastSummary=millis();lastError=millis();
 }
 void initializeDevice(){
@@ -85,8 +87,8 @@ void setup(){
   pinMode(PIN_CS,OUTPUT);digitalWrite(PIN_CS,HIGH);pinMode(PIN_START,OUTPUT);digitalWrite(PIN_START,LOW);
   pinMode(PIN_RESET,OUTPUT);digitalWrite(PIN_RESET,HIGH);pinMode(PIN_DRDY,INPUT);
   SPI.begin(PIN_SCLK,PIN_MISO,PIN_MOSI,PIN_CS);attachInterrupt(digitalPinToInterrupt(PIN_DRDY),onReady,FALLING);
-  Serial.println("# BME3201_EMG_IMU_V1; CH1 2kSPS + 3 IMUs 100Hz; UART921600; BENCH_ONLY");
-  Serial.println("# Commands: R=reboot, T=internal test, N=input short, E=external CH1 bench input");
+  Serial.println("# BME3201_EMG_IMU_V2; CH1..6 1kSPS + 3 IMUs 100Hz; UART921600; BENCH_ONLY");
+  Serial.println("# Commands: R=reboot, T=internal test, N=input short, E=external six-channel bench input");
   initializeIMUs();initializeDevice();startIMUAcquisition();
 }
 void loop(){
@@ -103,7 +105,8 @@ void loop(){
   ++captured;if(captured<=8)return;
   if(sampleCount&&edges-previousEdge!=1)flushBlock();
   if(!sampleCount){firstEdge=edges;firstUs=t;}
-  samples[sampleCount++]=decode24(b+3);lastUs=t;previousEdge=edges;
+  for(uint8_t ch=0;ch<CHANNELS;++ch)samples[sampleCount][ch]=decode24(b+3+3*ch);
+  ++sampleCount;lastUs=t;previousEdge=edges;
   if(sampleCount==BLOCK)flushBlock();
   if(millis()-lastSummary>=2000){
     Serial.printf("# STATS mode=%c adc=%lu missed=%lu bad_status=%lu dropped=%lu\n",currentMode,(unsigned long)captured,

@@ -1,0 +1,127 @@
+{
+  "date": "2026-12-05",
+  "scope": "Real bench hardware, no human electrodes",
+  "firmware": {
+    "version": 2,
+    "adcChannels": 6,
+    "nominalSPSPerChannel": 1000,
+    "imuHz": 100,
+    "uartBaud": 921600,
+    "rldEnabled": false
+  },
+  "bench": {
+    "modes": [
+      {
+        "mode": "T",
+        "samplesPerChannel": 21001,
+        "rateSPS": 999.245997520157
+      },
+      {
+        "mode": "N",
+        "samplesPerChannel": 10483,
+        "rateSPS": 999.2196515867306
+      },
+      {
+        "mode": "E",
+        "samplesPerChannel": 6450,
+        "rateSPS": 999.2322537110964
+      }
+    ],
+    "imu": {
+      "frames": 4207,
+      "rate_Hz": 100,
+      "completeThreeSensorFrames": 4207,
+      "missingSequenceSamples": 0,
+      "diagnostics": {
+        "configured": [
+          true,
+          true,
+          true
+        ],
+        "failures": [
+          0,
+          0,
+          0
+        ],
+        "retries": [
+          0,
+          1,
+          0
+        ]
+      },
+      "allZeroMotionReadings": []
+    },
+    "adcMissing": 0,
+    "invalidProtocolLines": 0,
+    "alignment": {
+      "matched": 38963,
+      "unmatched": 0,
+      "maxAssociationOffset_ms": 5.00033333333505,
+      "crossSegmentMatches": 0
+    }
+  },
+  "ui": {
+    "duration_s": 43.11999999999999,
+    "poseFrames": 4313,
+    "samplesPerAdcChannel": 43110,
+    "channels": 6,
+    "allSixChannelsPresent": true,
+    "oldPoseParserCompatible": true,
+    "initialSuspectFramesBeforeRetryGuard": [
+      {
+        "sensor": "upperArm",
+        "seq": 20986,
+        "t": 1.3700000000000045
+      }
+    ],
+    "alignment": {
+      "matched": 43103,
+      "unmatched": 7,
+      "maxAbsoluteAssociationOffset_ms": 5.000999999992928,
+      "crossSegmentMatches": 0,
+      "note": "Nearest observed IMU within 5.001 ms; association offset is not measured physical synchronization accuracy. Edge/gap samples remain unmatched."
+    }
+  },
+  "external": {
+    "modeWindows": [
+      {
+        "mode": "N",
+        "samplesPerChannel": 6484,
+        "rateSPS": 999.2857180290998
+      },
+      {
+        "mode": "E",
+        "samplesPerChannel": 23474,
+        "rateSPS": 999.2765430250855
+      },
+      {
+        "mode": "N",
+        "samplesPerChannel": 460,
+        "rateSPS": 999.2337031296357
+      }
+    ],
+    "imuFrames": 3504,
+    "imuHz": 100.00000285469606,
+    "adcMissing": 0,
+    "imuMissing": 0,
+    "invalidProtocolLines": 0,
+    "alignment": {
+      "matched": 31947,
+      "unmatched": 7,
+      "maxAssociationOffset_ms": 4.999999999999005,
+      "crossSegmentMatches": 0
+    },
+    "externalModeReturnsSixChannels": true,
+    "physiologicalEmgQualityValidated": false,
+    "electrodeCableContinuityValidated": false,
+    "serialHandleReleased": true,
+    "pcAcquisitionStopped": true
+  },
+  "limits": [
+    "Internal test and input short exercise ADC paths, not electrode cable continuity.",
+    "External electrodes on a desk are floating: noise, drift or clipping is not physiological EMG or proof of a wiring fault.",
+    "RLD and lead-off disabled; no human electrical safety or electrode contact test.",
+    "Native six-channel rate 1000 SPS nominal, IMU 100 Hz; alignment uses MCU micros, DRDY endpoint interpolation and I2C polling-start timestamps, not PC arrival time.",
+    "Nearest IMU association tolerance 5.001 ms is not physical synchronization accuracy."
+  ]
+}

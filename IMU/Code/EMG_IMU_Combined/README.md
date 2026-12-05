@@ -1,3 +1,5 @@
+> 2026-12-05: firmware now acquires six ADS channels at 1 kSPS/channel. Use `../BME3201_IMU_Render_Lab/Start_Render_Lab.cmd`; the MATLAB CH1 dashboard below is legacy and has not been adapted to the V2 six-channel stream. RLD remains disabled; bench only.
+
 # ADS1298 + three-IMU acquisition prototype
 
 Current code snapshot: 2026-12-02. English MATLAB dashboard with **Live signals**, **Desk test** and **Body test** pages. The original single/three-IMU project elsewhere under IMU/Code remains as historical work.
